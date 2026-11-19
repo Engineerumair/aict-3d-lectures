@@ -7,7 +7,7 @@
 <!--
   AICT · Week 6 · Lecture 1 · How mobile apps work (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w6l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -918,18 +913,12 @@ window.AICT.run({
   title: "Applications of ICT · Week 6 · Lecture 1",
   foot: "Applications of ICT · Week 6 · Lecture 1",
   slides: [
-    { type: "cover", scene: "cover6", k: "WEEK 6 · LECTURE 1", t: "How mobile apps work", sub: "The screen is the small part", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can compare native, cross-platform and web apps, explain what an API does with one analogy, and trace a food-delivery order through app, server and database.\n\nThe cover shows the idea of the whole lecture: the phone is in front, but the servers and the database behind it do most of the work.` },
-    { scene: "ways", k: "WEEK 6 · LECTURE 1", t: "Three ways to make an app",
-      notes: `Most students assume every app is written twice, once for Android and once for iPhone. Many are not: cross-platform tools let one team write one app for both.\n\nWeb apps connect back to Week 2's three ways to run software.\n\nOn the second step, watch the native workshop: two parcels leave from two separate code blocks, one after the other. That is "built twice". The cross-platform workshop sends both parcels from one block.\n\nThe pill at the top names the table row; the three white cards are that row's answers for each kind of app.` },
-    { scene: "waiter", k: "WEEK 6 · LECTURE 1", t: "The waiter between the app and the kitchen",
-      notes: `Back to the restaurant from Week 4: the API is the waiter. The app never goes into the kitchen (the server and database); it hands an order to the API and gets a plate back.\n\nThe JSON on the right is the kind of reply an app receives. Students do not need to write JSON; they should recognise it as data with labels.\n\nThis is why the same Daraz account works on the app, the website and a tablet: they all talk to the same API.\n\nOn the API step, let the waiter make the whole trip before you talk: order slip in, plate out.` },
-    { scene: "trace6", k: "TRACE IT", t: "Ordering food on a delivery app",
-      notes: `This trace has three apps in it - customer, restaurant and rider - all talking to one server. Ask the class to spot that.\n\nThe map updating as the rider moves is the rider's phone sending its GPS location to the server every few seconds, and your app asking for it.\n\nOn step 6 the rider has already moved, but Hamza's map only changes after his app asks the server and the answer comes back. Point at the scooter on his screen when it moves.` },
-    { type: "practice", scene: "prac11", k: "PRACTICE", t: "Problem 11 · Native, cross-platform or web?",
-      notes: `There is no single right answer for each; there must be a reason that connects the choice to the situation. Mark the reasons, not the labels.` },
-    { type: "solution", scene: "sol11", k: "SOLUTION", t: "Problem 11 · Choose by the situation",
-      notes: `Accept defensible alternatives: a startup could argue for a web app first to test the idea, for example. What is not acceptable is a choice with no reason.` }
+    { type: "cover", scene: "cover6", k: "WEEK 6 · LECTURE 1", t: "How mobile apps work", sub: "The screen is the small part", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "ways", k: "WEEK 6 · LECTURE 1", t: "Three ways to make an app" },
+    { scene: "waiter", k: "WEEK 6 · LECTURE 1", t: "The waiter between the app and the kitchen" },
+    { scene: "trace6", k: "TRACE IT", t: "Ordering food on a delivery app" },
+    { type: "practice", scene: "prac11", k: "PRACTICE", t: "Problem 11 · Native, cross-platform or web?" },
+    { type: "solution", scene: "sol11", k: "SOLUTION", t: "Problem 11 · Choose by the situation" }
   ]
 });
 })();

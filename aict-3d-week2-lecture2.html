@@ -7,7 +7,7 @@
 <!--
   AICT · Week 2 · Lecture 2 · The operating system (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w2l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -754,20 +749,13 @@ window.AICT.run({
   title: "Applications of ICT · Week 2 · Lecture 2",
   foot: "Applications of ICT · Week 2 · Lecture 2",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 2 · LECTURE 2", t: "The operating system", sub: "The manager that runs everything else", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can explain what an operating system does, tell system software from apps, judge whether an app's permission request is reasonable, and explain why updates matter.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "hotel", k: "WEEK 2 · LECTURE 2", t: "The hotel manager",
-      notes: `The operating system is like a hotel manager: guests (apps) never touch the building's wiring directly; they ask the manager.\n\nAsk the class which operating systems they use. Most will say Android and Windows. Some will not realise their phone has one at all.\n\nIn the 3D scene the guests become apps on the second step. The small dark chip that hops from guest to guest is the one processor being shared. On the hardware step, follow the orange request: it goes to the manager first, and only then to the camera.` },
-    { scene: "ways", k: "WEEK 2 · LECTURE 2", t: "Three ways to run software",
-      notes: `The third column is where most software is going: Google Docs, Gmail and many university portals are web apps. Nothing to install, nothing to update, works on any device with a browser.\n\nThis is a preview of Weeks 5, 6 and 13 (web, mobile apps, cloud).\n\nPoint at where the software sits on each platform: under the device, on the device, or far away on a server at the other end of a cable.` },
-    { scene: "perm", k: "WEEK 2 · LECTURE 2", t: "Permissions: what is an app allowed to do?",
-      notes: `Permissions are how the operating system protects you, but only if you read them.\n\nThe last row is a real scam pattern: an app that can read your SMS can read the one-time codes your bank sends. Those codes are exactly what a scammer needs.\n\nShow students where permissions live on their own phone: Settings, Apps, choose an app, Permissions.\n\nBefore each click, ask the class to vote: should the gate open? The phone on the left shows the same question the way their own phone asks it.` },
-    { scene: "upd", k: "WEEK 2 · LECTURE 2", t: "Updates and where apps come from",
-      notes: `Many students ignore updates because they fear their phone will slow down or their data will be used up. Explain what an update usually contains: fixes for security holes that attackers already know about.\n\nAPK files from WhatsApp groups and websites are a common way malware reaches phones in Pakistan. 'Free premium' versions of paid apps are the usual bait.\n\nThe last step lists all six DO and DON'T items together.` },
-    { type: "practice", scene: "p4", k: "PRACTICE", t: "Problem 4 · Permission check",
-      notes: `Students will want to answer from instinct. Insist on the 'why' column: the reasoning is what they are learning.\n\nThe Quran app asking for location is the interesting one: it is reasonable if the app shows prayer times for your city. Most groups will mark it suspicious at first.` },
-    { type: "solution", scene: "s4", k: "SOLUTION", t: "Problem 4 · It depends on the job",
-      notes: `There is room for argument on some rows, and that is the point. What matters is that the reason connects the permission to the app's job.\n\nThe JazzCash row is subtle: a real payment app may read SMS to fill in the one-time code automatically. That is exactly why the same permission in an unknown app is so dangerous. Who is asking matters as much as what they ask for.\n\nA raised amber bar means allowed only while using the app, or only the photos you select. The last step shows the whole table.` }
+    { type: "cover", scene: "cover", k: "WEEK 2 · LECTURE 2", t: "The operating system", sub: "The manager that runs everything else", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "hotel", k: "WEEK 2 · LECTURE 2", t: "The hotel manager" },
+    { scene: "ways", k: "WEEK 2 · LECTURE 2", t: "Three ways to run software" },
+    { scene: "perm", k: "WEEK 2 · LECTURE 2", t: "Permissions: what is an app allowed to do?" },
+    { scene: "upd", k: "WEEK 2 · LECTURE 2", t: "Updates and where apps come from" },
+    { type: "practice", scene: "p4", k: "PRACTICE", t: "Problem 4 · Permission check" },
+    { type: "solution", scene: "s4", k: "SOLUTION", t: "Problem 4 · It depends on the job" }
   ]
 });
 })();

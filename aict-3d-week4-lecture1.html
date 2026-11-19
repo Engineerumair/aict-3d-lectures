@@ -7,7 +7,7 @@
 <!--
   AICT · Week 4 · Lecture 1 · How the internet works (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w4l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -1093,24 +1088,15 @@ window.AICT.run({
   title: "Applications of ICT · Week 4 · Lecture 1",
   foot: "Applications of ICT · Week 4 · Lecture 1",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 4 · LECTURE 1", t: "How the internet works", sub: "Networks, addresses, and why your data travels in pieces", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can explain a network, an IP address and a packet using one analogy each, and can say what the router, the ISP and the undersea cables each do.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "roadmap", k: "ROAD MAP", t: "Where we are going in three weeks",
-      notes: `The three weeks follow one journey: how data moves (Week 4), what it arrives as on a computer screen (Week 5), and what it arrives as on a phone (Week 6).\n\nThe five ICT tags from Week 1 return on every TRACE IT slide.\n\nIn Week 1 we traced a WhatsApp message and wrote 'the internet' as one step. These three weeks open that step up. On the first click the lid comes off the Week 1 box and your data drives out along the road. Problem numbers continue from Weeks 1-3 (which ended at Problem 6).` },
-    { scene: "room", k: "WEEK 4 · LECTURE 1", t: "From your room to the world",
-      notes: `Draw this left to right on the board. Most students have never thought about what is between their phone and YouTube.\n\nThe router is the post office of the house: every device inside sends its data there, and the router passes it out to the internet provider (PTCL, Nayatel, Jazz, Zong and others).\n\nPakistan's international internet traffic travels through undersea cables that land at Karachi. When one of those cables is damaged, the whole country's internet slows down - many students will remember it happening.\n\nThe scene grows outward one click at a time and the green packet makes each new hop. On the last click the cable turns red and every other link slows down: let the class watch it for a moment before you speak.` },
-    { scene: "address", k: "WEEK 4 · LECTURE 1", t: "Every device has an address",
-      notes: `The house-address analogy works well: a parcel needs an address, and so does data.\n\nKeep IPv6 to one sentence: the world ran out of the old four-number addresses, so a much longer format exists. Students do not need to memorise either format.\n\nIf you have a projector, open a command prompt and run ipconfig (Windows) to show the laptop's own address. The lab does this properly.\n\nOnly 192.168.1.5 comes from the lecture text. The neighbouring plates (192.168.1.6 and .7), the university and mobile-data addresses, and the long IPv6 plate are made-up examples, there only so students can see that every device has its own number and that the number changes with the network.` },
-    { scene: "pieces", k: "WEEK 4 · LECTURE 1", t: "Your data travels in pieces",
-      notes: `The furniture analogy: you cannot post a sofa in one envelope, so it is taken apart into numbered boxes. The boxes can travel different routes and arrive in any order; the receiver rebuilds the sofa using the numbers. A missing box is sent again.\n\nThis explains things students have seen: a photo that loads in stripes, a video that buffers, a call that breaks up.\n\nThe photo is drawn as four stripes so the class can follow each one; say aloud that the real photo is about 2,000 packets. When the stripes arrive, ask the class to read the pile from the bottom: #2, #4, #1. The order is wrong and one is missing, and the numbers are what fix both.` },
-    { scene: "last", k: "WEEK 4 · LECTURE 1", t: "The last stretch to you",
-      notes: `Students mix up 'Wi-Fi' and 'internet'. Wi-Fi is only the last few metres, from the router to the phone. If the router's own connection is down, full Wi-Fi bars still mean no internet.\n\nAsk: you have full Wi-Fi bars but nothing loads. Where is the problem? (Between the router and the internet provider, or beyond.)\n\nStop on the 'Why?' step and take answers before the next click turns the cable beyond the router red.` },
-    { scene: "trace", k: "TRACE IT", t: "A voice note from Quetta to Dubai",
-      notes: `Ask the class to name the tag before you reveal it, as in Week 1.\n\nStep 4 is the one students never imagine: their voice note physically travels along a cable on the sea floor.\n\nOnly four packets are drawn; the real voice note is thousands. Watch them at the sea: they take two different cables, and they reach the cousin's phone in the wrong order (#2, #1, #4, #3) before the phone sorts them.` },
-    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 7 · Packets",
-      notes: `Part 1 is arithmetic: same habit as Week 2, put both numbers in the same unit first. 3 MB = 3,000,000 bytes.\n\nPart 3 is the real question. Expect answers like 'the text is smaller' - push for the deeper reason: a text can wait a moment for a lost packet to be re-sent; a live call cannot.` },
-    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 7 · Wait, or keep going",
-      notes: `The key idea for part 3: a message can afford to wait for missing packets; a live conversation cannot. Video calls skip missing packets to stay live, which is why you see frozen faces and hear cut words.\n\nThis also explains why downloads on a bad connection are slow but complete.\n\nThe last click puts the three answers side by side for students to copy.` }
+    { type: "cover", scene: "cover", k: "WEEK 4 · LECTURE 1", t: "How the internet works", sub: "Networks, addresses, and why your data travels in pieces", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "roadmap", k: "ROAD MAP", t: "Where we are going in three weeks" },
+    { scene: "room", k: "WEEK 4 · LECTURE 1", t: "From your room to the world" },
+    { scene: "address", k: "WEEK 4 · LECTURE 1", t: "Every device has an address" },
+    { scene: "pieces", k: "WEEK 4 · LECTURE 1", t: "Your data travels in pieces" },
+    { scene: "last", k: "WEEK 4 · LECTURE 1", t: "The last stretch to you" },
+    { scene: "trace", k: "TRACE IT", t: "A voice note from Quetta to Dubai" },
+    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 7 · Packets" },
+    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 7 · Wait, or keep going" }
   ]
 });
 })();

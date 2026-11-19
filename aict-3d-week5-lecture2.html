@@ -7,7 +7,7 @@
 <!--
   AICT · Week 5 · Lecture 2 · Building a website, step by step (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w5l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -908,18 +903,12 @@ window.AICT.run({
   title: "Applications of ICT · Week 5 · Lecture 2",
   foot: "Applications of ICT · Week 5 · Lecture 2",
   slides: [
-    { type: "cover", scene: "w5c2", k: "WEEK 5 · LECTURE 2", t: "Building a website, step by step", sub: "From an idea to a page anyone can open", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can follow the six steps of making a website, choose between building with a site builder, by hand, or with AI help, and test a site the way a real visitor would use it.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "six", k: "WEEK 5 · LECTURE 2", t: "Six steps from idea to website",
-      notes: `Point out that steps 1 to 3 involve no computer at all, and are where most projects go wrong. This is the specification habit from Programming Fundamentals, applied to a website.\n\nStep 6 is ongoing: a website with last year's fees on it is worse than no website.\n\nThe red figure is the idea, walking from station to station. Before each click, ask the class what the next station needs.` },
-    { scene: "ways", k: "WEEK 5 · LECTURE 2", t: "Three ways to build one today",
-      notes: `Be honest: for a small business, a site builder is often the right answer. Hand-coding teaches the most. AI help is fast but brings back the Week 3 lesson: you must specify exactly and then test what you get.\n\nThe three plots build the same page. On the Speed step, let the race play out: AI finishes first, the site builder next, and the hand-built page last. The cards at the top are the rows of the table, one row per click.` },
-    { scene: "tests", k: "WEEK 5 · LECTURE 2", t: "Test it like a real visitor",
-      notes: `Most student websites look perfect on the laptop they were built on and break on a phone. Most visitors in Pakistan arrive on a phone, often on mobile data.\n\nChrome's developer tools can simulate a phone screen and a slow connection; the lab shows how.\n\nEach bench plays its test: the page that is too wide for the phone, the picture that crawls in on weak data, the button that goes nowhere, the person who gets stuck, tiny pale text against large clear text, and the details checked against today.` },
-    { type: "practice", scene: "p10", k: "PRACTICE", t: "Problem 10 · Plan a website",
-      notes: `This is steps 1 to 3 only: no computer. In the lab, students build it.\n\nGroups usually list pages before deciding who the users are. Send them back to step 1: parents and students want different things.` },
-    { type: "solution", scene: "s10", k: "SOLUTION", t: "Problem 10 · One good plan",
-      notes: `Accept any plan that starts from the users. The home page sketch matters most: the two things visitors want first (contact and fees) should be visible without scrolling on a phone.\n\nThe tests should include a phone. A group that only tests on a laptop has missed most of their visitors.` }
+    { type: "cover", scene: "w5c2", k: "WEEK 5 · LECTURE 2", t: "Building a website, step by step", sub: "From an idea to a page anyone can open", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "six", k: "WEEK 5 · LECTURE 2", t: "Six steps from idea to website" },
+    { scene: "ways", k: "WEEK 5 · LECTURE 2", t: "Three ways to build one today" },
+    { scene: "tests", k: "WEEK 5 · LECTURE 2", t: "Test it like a real visitor" },
+    { type: "practice", scene: "p10", k: "PRACTICE", t: "Problem 10 · Plan a website" },
+    { type: "solution", scene: "s10", k: "SOLUTION", t: "Problem 10 · One good plan" }
   ]
 });
 })();

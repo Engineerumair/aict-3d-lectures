@@ -7,7 +7,7 @@
 <!--
   AICT · Week 1 · Lecture 2 · ICT across Pakistan (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w1l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -706,18 +701,12 @@ window.AICT.run({
   title: "Applications of ICT · Week 1 · Lecture 2",
   foot: "Applications of ICT · Week 1 · Lecture 2",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 1 · LECTURE 2", t: "ICT across Pakistan", sub: "Where it already runs your life, and what it costs", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students see ICT in six fields they actually deal with, with Pakistani examples, and can weigh one benefit against one cost.` },
-    { scene: "six", k: "WEEK 1 · LECTURE 2", t: "Six places ICT already runs your life",
-      notes: `Ask for a show of hands at each building: who has used this? The answer is usually most of the room for money, shopping and entertainment, and very few for health and government. That gap is worth discussing.\n\nThe examples are current Pakistani services; swap in any your students use more.` },
-    { scene: "twoways", k: "WEEK 1 · LECTURE 2", t: "What ICT changes: the same job, two ways",
-      notes: `These are not 'old days' stories: both ways still exist in Pakistan today. Many students' parents still stand in the bill queue.\n\nOn each job, let the grey figure crawl along the top road while the green packet arrives on the bottom road, then ask "what changed?" before the label appears.\n\nThe last step shows the whole table. Ask the class for one more row from their own life. Good ones: getting exam results, renewing a CNIC, booking a bus ticket.` },
-    { scene: "cost", k: "WEEK 1 · LECTURE 2", t: "Every benefit has a cost",
-      notes: `A balanced view from day one. Each cost on this slide has its own week later in the course: scams and privacy in Week 9, misinformation in Week 11, AI in Week 12.\n\nThe digital divide matters in Balochistan: many students will know someone in a district with weak or no mobile internet. Let them tell those stories.` },
-    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 2 · Fix a queue with ICT",
-      notes: `This is the course project in miniature. Students will do a bigger version of exactly this in Weeks 15-16.\n\nPush groups past 'make an app'. Ask: what data does it store? What happens to a patient with no smartphone? That second question is the one that separates good answers from great ones.` },
-    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 2 · An SMS token system",
-      notes: `This is one good answer, not the only one. Accept any design that covers all five parts.\n\nThe key point is the last card: an app-only design leaves out exactly the patients who need the hospital most. SMS works on any phone; a printed token and a screen work with no phone at all. Designing for everyone is part of the job.` }
+    { type: "cover", scene: "cover", k: "WEEK 1 · LECTURE 2", t: "ICT across Pakistan", sub: "Where it already runs your life, and what it costs", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "six", k: "WEEK 1 · LECTURE 2", t: "Six places ICT already runs your life" },
+    { scene: "twoways", k: "WEEK 1 · LECTURE 2", t: "What ICT changes: the same job, two ways" },
+    { scene: "cost", k: "WEEK 1 · LECTURE 2", t: "Every benefit has a cost" },
+    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 2 · Fix a queue with ICT" },
+    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 2 · An SMS token system" }
   ]
 });
 })();

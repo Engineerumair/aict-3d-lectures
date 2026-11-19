@@ -7,7 +7,7 @@
 <!--
   AICT · Week 1 · Lecture 1 · ICT in one message (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w1l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -755,22 +750,14 @@ window.AICT.run({
   title: "Applications of ICT · Week 1 · Lecture 1",
   foot: "Applications of ICT · Week 1 · Lecture 1",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 1 · LECTURE 1", t: "ICT in one message", sub: "The five parts of every technology you use", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: by the end of this lecture, students can name the five parts of ICT and spot all five inside any everyday action.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side. Use it when a student at the side of the room cannot see something.` },
-    { scene: "roadmap", k: "ROAD MAP", t: "Where we are going in three weeks",
-      notes: `Say the bottom line out loud on the first day. Students who expect a history lecture and a list of input devices relax when they hear it.\n\nWeeks 4-7 continue the same way: networks, the web, mobile apps and databases.` },
-    { scene: "means", k: "WEEK 1 · LECTURE 1", t: "What ICT actually means",
-      notes: `Let each word rise, then ask the class for their own example before you read the card.\n\nThe letter and the WhatsApp group are not history: both still exist today. The point is what the technology changes (speed, cost, reach), not when it was invented.\n\nOn the race step, let the envelope crawl while you talk. Its slowness is the lesson.` },
-    { scene: "parts", k: "WEEK 1 · LECTURE 1", t: "The five parts of ICT",
-      notes: `These five parts are the backbone of the whole course. Every TRACE IT slide from now on tags each step with one of them, using these exact colours.\n\nOn the first step, everything is grey. Ask the class to guess the five parts before you fly to the first platform.\n\nPeople is the part students forget. Ask: who decides to send the message? Who reads it? Who gets scammed? Technology without people does nothing.` },
-    { scene: "trace", k: "TRACE IT", t: "One WhatsApp message, Quetta to Lahore",
-      notes: `Walk through this slowly, one step at a time. Before each step, ask the class to name the part; the coloured tags appear with the step.\n\nWhatsApp messages are end-to-end encrypted: only the two phones can read them, not WhatsApp's servers. The server only holds the scrambled message until Sara's phone is online. Point at the padlock: it stays locked all the way.\n\nThe two blue ticks are data too: Sara's phone sends a small 'read' message back the same way. Watch the blue packet travel back.` },
-    { scene: "data", k: "WEEK 1 · LECTURE 1", t: "Data is not yet information",
-      notes: `This distinction comes back in Week 10, data analytics, so plant it now.\n\nAsk the class: the same three numbers, 37, 38.5, 39.4: what could they mean? Marks? Prices? Temperatures? Without context they mean nothing. Add the context and they become information. Add a decision and they become useful.` },
-    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 1 · Trace a JazzCash payment",
-      notes: `Most students will write three or four steps and forget the network and the people. Let them; the solution shows what they missed.\n\nAccept Easypaisa or any bank app instead: the steps are the same.\n\nIf a student asks how the money actually moves between banks, praise the question and say it comes back in Week 9 (security) and Week 14 (ledgers).` },
-    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 1 · One good trace",
-      notes: `Accept any sensible order and wording. The two things to check: did they include the network, and did they include people (the PIN, the person reading the SMS)?\n\nThe 'what could go wrong' answers lead naturally into security in Week 9. Collect the best ones on the board.` }
+    { type: "cover", scene: "cover", k: "WEEK 1 · LECTURE 1", t: "ICT in one message", sub: "The five parts of every technology you use", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "roadmap", k: "ROAD MAP", t: "Where we are going in three weeks" },
+    { scene: "means", k: "WEEK 1 · LECTURE 1", t: "What ICT actually means" },
+    { scene: "parts", k: "WEEK 1 · LECTURE 1", t: "The five parts of ICT" },
+    { scene: "trace", k: "TRACE IT", t: "One WhatsApp message, Quetta to Lahore" },
+    { scene: "data", k: "WEEK 1 · LECTURE 1", t: "Data is not yet information" },
+    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 1 · Trace a JazzCash payment" },
+    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 1 · One good trace" }
   ]
 });
 })();

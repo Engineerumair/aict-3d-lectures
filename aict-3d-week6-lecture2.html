@@ -7,7 +7,7 @@
 <!--
   AICT · Week 6 · Lecture 2 · Designing an app people can use (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w6l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -916,20 +911,13 @@ window.AICT.run({
   title: "Applications of ICT · Week 6 · Lecture 2",
   foot: "Applications of ICT · Week 6 · Lecture 2",
   slides: [
-    { type: "cover", scene: "w62cover", k: "WEEK 6 · LECTURE 2", t: "Designing an app people can use", sub: "Good design is the part nobody notices", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can name five principles of usable design, sketch a screen as a wireframe before any code, and critique a badly designed screen with specific fixes.\n\nThe five numbered blocks around the phone are the five rules of the next slide. The phone has one job and one big button: that is rule 1 already.` },
-    { scene: "w62rules", k: "WEEK 6 · LECTURE 2", t: "Five rules for a screen people can use",
-      notes: `Ask students for an app that frustrates them, and which rule it breaks. Banking apps and government portals usually come up first.\n\nRule 5 matters most for money apps: a confirmation step before sending money is not an annoyance; it is the design preventing a costly mistake.\n\nOn each rule, the phone first shows the screen breaking the rule (red cross), then fixes itself (green tick). Ask the class what is wrong before it changes. On the last step every phone is fixed: point out that nobody would notice any of these screens now.` },
-    { scene: "w62wire", k: "WEEK 6 · LECTURE 2", t: "Wireframes: draw it before you build it",
-      notes: `A wireframe is boxes and labels, no colours and no pictures. It takes five minutes on paper and can be thrown away; changing a finished app takes days.\n\nThe example is a bus ticket screen. Point at how rule 1 shows up: the Book button is the biggest thing on the screen.\n\nIn the 3D, the first draft has a small Book button. It goes in the bin and the redrawn sheet makes Book the biggest thing on the screen. That took seconds, which is the whole point of paper first.` },
-    { scene: "w62all", k: "WEEK 6 · LECTURE 2", t: "Design for everyone who will use it",
-      notes: `An app designed only for the designer's own phone, language and internet speed leaves out most of its users.\n\nThe Pakistani context matters: many users have low-cost phones, limited data, and prefer Urdu. Apps that serve them well (for example by working on weak connections or offering Urdu) reach far more people.\n\nAt each station the phone first shows a screen that fails that person, then the screen that works for them. Ask the class which of the six describes someone in their own family.` },
-    { type: "practice", scene: "w62p12", k: "PRACTICE", t: "Problem 12 · What is wrong with this screen?",
-      notes: `There are at least six problems in this screen. Most groups find three or four. The most dangerous is the Delete Account button sitting next to Pay with the same look.\n\nThe 3D phone can be dragged so the back rows can see the tiny buttons. Do not point at any of the problems yet.` },
-    { type: "solution", scene: "w62s12", k: "SOLUTION", t: "Problem 12 · Six problems, six fixes",
-      notes: `Row 4 is the one to dwell on: a destructive action placed beside the main action, looking the same, with no confirmation. That is how people lose accounts and money by accident.\n\nAsk a pair to show their improved wireframe and test it on the class: 'Send Rs 500 to Ali.' Did anyone hesitate?\n\nIn the 3D, the Before phone keeps the old screen and marks each problem in red; the After phone fixes one problem per step (green outline). On row 4, the Delete Account button itself flies off to Settings and turns red. The last step shows the whole table, with row 4 highlighted.` },
-    { scene: "w62close", k: "AFTER SIX WEEKS", t: "What you can already do",
-      notes: `Read the list aloud. Every trace in these three weeks ended at 'the server searches its database'. Next week we open that box too.\n\nOne block drops onto the shelf per click. Before each one, ask the class to say what it might be. The closed orange box on the last step is the database: the one box we have not opened yet.` }
+    { type: "cover", scene: "w62cover", k: "WEEK 6 · LECTURE 2", t: "Designing an app people can use", sub: "Good design is the part nobody notices", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "w62rules", k: "WEEK 6 · LECTURE 2", t: "Five rules for a screen people can use" },
+    { scene: "w62wire", k: "WEEK 6 · LECTURE 2", t: "Wireframes: draw it before you build it" },
+    { scene: "w62all", k: "WEEK 6 · LECTURE 2", t: "Design for everyone who will use it" },
+    { type: "practice", scene: "w62p12", k: "PRACTICE", t: "Problem 12 · What is wrong with this screen?" },
+    { type: "solution", scene: "w62s12", k: "SOLUTION", t: "Problem 12 · Six problems, six fixes" },
+    { scene: "w62close", k: "AFTER SIX WEEKS", t: "What you can already do" }
   ]
 });
 })();

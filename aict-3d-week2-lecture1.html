@@ -7,7 +7,7 @@
 <!--
   AICT · Week 2 · Lecture 1 · Inside your phone and laptop (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w2l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -905,20 +900,13 @@ window.AICT.run({
   title: "Applications of ICT · Week 2 · Lecture 1",
   foot: "Applications of ICT · Week 2 · Lecture 1",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 2 · LECTURE 1", t: "Inside your phone and laptop", sub: "Four jobs, three parts, and why your storage is never what the box says", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can explain processor, RAM and storage with one analogy, and can reason about storage sizes with real files. No lists of devices to memorise.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "jobs", k: "WEEK 2 · LECTURE 1", t: "Every computer does four jobs",
-      notes: `Your phone is a computer; so is a laptop, an ATM and a smart TV. All of them do these four jobs.\n\nWalk through the photo example slowly. Then ask the class to do the same for a voice note: microphone, processor compresses it, saved, played through the speaker.\n\nIn the 3D scene the photo is dull when the camera captures it and turns bright over the processor. Point at that change: it is the "work" of step 2. On the last step, ask the class to name the four jobs for the ATM before you move on.` },
-    { scene: "kitchen", k: "WEEK 2 · LECTURE 1", t: "The kitchen inside your phone",
-      notes: `This analogy carries the whole lecture. Draw a kitchen on the board.\n\nThe key facts: RAM is fast but small and empties when the power goes off; storage is big and slower and keeps everything. When RAM is full, the phone closes background apps to make room - which is why apps 'reload' when you switch back to them.\n\nBuying advice students actually care about: more RAM means more apps stay open; more storage means more photos and videos.\n\nThe scene starts as a plain kitchen with dishes, rice, flour and spices. Each click renames one part with its technical word. On the "power goes off" step, ask the class what they expect to disappear before you click.` },
-    { scene: "sizes", k: "WEEK 2 · LECTURE 1", t: "How big is a file?",
-      notes: `Do not ask students to memorise the conversion ladder. Ask them to remember the real-life column: a message is tiny, a photo is a few MB, a film is a GB or more.\n\nThe sizes are typical, not exact: photo sizes depend on the camera, video on the quality setting.\n\nFor this course, 1 GB = 1,000 MB is good enough. The next slide explains why your computer sometimes disagrees.\n\nEach big cube is 10 cells wide, 10 deep and 10 high, which is 1,000 cells. One cell is the unit before it. Watch the small cube fly across and become one corner cell of the next cube.` },
-    { scene: "gb", k: "WEEK 2 · LECTURE 1", t: "Why your 512 GB laptop shows 476 GB",
-      notes: `Nearly every student has noticed this and assumed they were cheated. They were not.\n\nThe arithmetic: 512,000,000,000 bytes divided by 1,073,741,824 bytes per Windows 'GB' is 476.8. Show it on a calculator.\n\nPhones differ: some count the way manufacturers do, so the first reason does not always apply - but the second always does.\n\nIn the 3D scene both rows of blocks cover exactly the same strip of bytes. Each orange block is 32 of the maker's GB, so 16 blocks make 512. Each violet block is 32 of Windows' bigger GB, so it is a little wider, and only 14.9 of them fit: 14.9 x 32 = 476.8.` },
-    { type: "practice", scene: "p3", k: "PRACTICE", t: "Problem 3 · Will it fit?",
-      notes: `Let students use a calculator. The arithmetic is not the point; choosing the right unit is.\n\nThe common mistake in part 1 is dividing 40 by 4 and answering 10 photos. Ask: 40 what, divided by 4 what?\n\nPart 3 checks the kitchen analogy. Many will say 'buy more storage' because it sounds bigger.\n\nIn the picture each small cube is 1 GB of Sara's phone: the dark cubes are used, the 40 light cubes are free.` },
-    { type: "solution", scene: "s3", k: "SOLUTION", t: "Problem 3 · Units first, then divide",
-      notes: `The habit to drill: convert to the same unit before dividing. 40 GB and 4 MB cannot be divided directly.\n\nFor part 3, the reloading is RAM, not storage. A phone with more RAM keeps more apps open at once. Students are often surprised that a phone with 'more GB' can feel slower if it has less RAM.\n\nIn the 3D scene each free cube is 1 GB = 1,000 MB. One cube holds 250 photos (1,000 ÷ 4) or 10 minutes of video (1,000 ÷ 100), so the counter climbs by 250 or by 10 as each of the 40 cubes fills.` }
+    { type: "cover", scene: "cover", k: "WEEK 2 · LECTURE 1", t: "Inside your phone and laptop", sub: "Four jobs, three parts, and why your storage is never what the box says", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "jobs", k: "WEEK 2 · LECTURE 1", t: "Every computer does four jobs" },
+    { scene: "kitchen", k: "WEEK 2 · LECTURE 1", t: "The kitchen inside your phone" },
+    { scene: "sizes", k: "WEEK 2 · LECTURE 1", t: "How big is a file?" },
+    { scene: "gb", k: "WEEK 2 · LECTURE 1", t: "Why your 512 GB laptop shows 476 GB" },
+    { type: "practice", scene: "p3", k: "PRACTICE", t: "Problem 3 · Will it fit?" },
+    { type: "solution", scene: "s3", k: "SOLUTION", t: "Problem 3 · Units first, then divide" }
   ]
 });
 })();

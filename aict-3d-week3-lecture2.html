@@ -7,7 +7,7 @@
 <!--
   AICT · Week 3 · Lecture 2 · Programs in the AI era (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w3l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -843,20 +838,13 @@ window.AICT.run({
   title: "Applications of ICT · Week 3 · Lecture 2",
   foot: "Applications of ICT · Week 3 · Lecture 2",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 3 · LECTURE 2", t: "Programs in the AI era", sub: "AI can write the code. Someone still has to check it.", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students see that a program is an algorithm written in a language a computer can run; that AI now writes much of that code; and that their job is to specify the problem and test the answer.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "prog", k: "WEEK 3 · LECTURE 2", t: "From algorithm to program",
-      notes: `Students do not need to learn Python syntax here; that is next semester. Read the program aloud line by line and point at each line's match in the pseudocode.\n\nIf you have a projector and internet, run it in Google Colab and change the order to 2500.\n\nThe 3D lights up each pseudocode line together with its Python line. The gap in the Python wall is END IF: Python has no such line, the indented lines show what belongs to the IF. On the run step, ask the class for the total before it appears (1650). With the order changed to 2500, the program prints Total: 2500.` },
-    { scene: "aiwrites", k: "WEEK 3 · LECTURE 2", t: "What changed: AI writes code now",
-      notes: `Be honest with students: tools like ChatGPT, Claude and Copilot really do write working code from a plain-English request. This changes what a programmer spends time on.\n\nThe weak request on the left is how most beginners start. Run both live if you can; the strong one comes back right first time far more often.\n\nIn the 3D, the three question blocks over the AI are the guesses the weak request leaves open. When the strong request arrives they turn green: nothing is left to guess.` },
-    { scene: "test", k: "WEEK 3 · LECTURE 2", t: "Trust, but test",
-      notes: `This is exactly the mistake many students made in Problem 5, now made by an AI. One symbol: > instead of >=.\n\nThe tests on the right find it in seconds. Notice which test found it: the one exactly on the boundary. Testing 1500 and 2500 alone would never have caught it.\n\nThis habit - test the boundary - is the most useful thing in this lecture.\n\nBefore each test drops into the program, ask the class what the customer should pay. The results board fills one row per test.` },
-    { type: "practice", scene: "p6", k: "PRACTICE", t: "Problem 6 · Check the AI's late fine",
-      notes: `Students do not need to read Python fluently to do this: the one line that matters is fine = days * 100, and they can work it out by hand.\n\nThe missing rule is the maximum. Students who test only 3 and 10 days will say the program is correct. Only a test above 10 days reveals it.` },
-    { type: "solution", scene: "s6", k: "SOLUTION", t: "Problem 6 · The forgotten maximum",
-      notes: `Ask which pairs found the failure and which test found it. Then ask the pairs who did not find it what they tested. Almost always: only small numbers.\n\nThe fix in plain English is the important part. Students are not expected to write the Python fix; next semester they will. Today they need to say what is wrong and which test proves it.\n\nIn the 3D, green bars are what the rule says and violet bars what the program gives; the red beam is the Rs 1000 maximum. Only the 15-day bar goes through the beam. On the fix step it drops back to the beam: with the fix, 15 days gives Rs 1000.` },
-    { scene: "closing", k: "AFTER THREE WEEKS", t: "What you can already do",
-      notes: `Read the list aloud. Three weeks ago, for many students, a phone was something that simply worked. Now they can open it up and explain the parts.\n\nSet up Week 4: we traced the WhatsApp message to 'the internet'. Next week we open that box too.\n\nEach click places one block on the shelf. The colours follow the weeks: Week 1 dark violet, Week 2 light violet, Week 3 green.` }
+    { type: "cover", scene: "cover", k: "WEEK 3 · LECTURE 2", t: "Programs in the AI era", sub: "AI can write the code. Someone still has to check it.", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "prog", k: "WEEK 3 · LECTURE 2", t: "From algorithm to program" },
+    { scene: "aiwrites", k: "WEEK 3 · LECTURE 2", t: "What changed: AI writes code now" },
+    { scene: "test", k: "WEEK 3 · LECTURE 2", t: "Trust, but test" },
+    { type: "practice", scene: "p6", k: "PRACTICE", t: "Problem 6 · Check the AI's late fine" },
+    { type: "solution", scene: "s6", k: "SOLUTION", t: "Problem 6 · The forgotten maximum" },
+    { scene: "closing", k: "AFTER THREE WEEKS", t: "What you can already do" }
   ]
 });
 })();

@@ -7,7 +7,7 @@
 <!--
   AICT · Week 3 · Lecture 1 · How instructions become apps (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w3l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -950,18 +945,12 @@ window.AICT.run({
   title: "Applications of ICT · Week 3 · Lecture 1",
   foot: "Applications of ICT · Week 3 · Lecture 1",
   slides: [
-    { type: "cover", scene: "w3cover", k: "WEEK 3 · LECTURE 1", t: "How instructions become apps", sub: "Algorithms, flowcharts and pseudocode", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can write a short algorithm in plain steps, draw it as a flowchart with the three basic shapes, and write it as pseudocode. This prepares them for Programming Fundamentals next semester.\n\nThe little flowchart on the cover uses the three shapes students meet today: a rounded block for Start and End, a rectangle for a step, and a block with a diamond on top for a question.` },
-    { scene: "w3chai", k: "WEEK 3 · LECTURE 1", t: "An algorithm is a recipe",
-      notes: `Ask a student to give you instructions to make chai, and follow them literally. If they say 'boil water', ask: in what? how much? until when? The class will see how much a person fills in without noticing.\n\nA computer fills in nothing. That is the whole lesson.\n\nEach click carries out one line of the recipe in the kitchen. On step 2 the label keeps asking "Boiling?" until the answer is yes: that is repetition. On step 5 the sugar only goes in because the answer to "sweet?" is yes: that is a decision. The last click names the three building blocks and marks them on the recipe.` },
-    { scene: "w3atm", k: "WEEK 3 · LECTURE 1", t: "Drawing it: the ATM PIN check",
-      notes: `Three shapes are enough for this course: oval for start and end, rectangle for a step, diamond for a question with yes and no.\n\nTrace it with the class: correct PIN goes right; wrong PIN with tries left loops back up; a third wrong PIN blocks the card. Ask: why does the ATM block the card? (So a thief cannot guess forever.)\n\nIn the 3D, the rounded green block is the oval, the violet blocks are rectangles, and the amber blocks with a diamond on top are the questions. Steps 5 to 7 send a card token through the chart; the arrows it uses light up green. Before each click, ask the class which way the token will go.` },
-    { scene: "w3pseudo", k: "WEEK 3 · LECTURE 1", t: "Writing it: pseudocode",
-      notes: `Pseudocode is plain English laid out like a program. There is no single correct spelling; what matters is that the steps are exact and the decisions are clear.\n\nPoint at the indentation: the lines under IF only happen when the question is true. Students will see exactly this layout in Python in the next lecture.\n\nThe highlighted line and the token on the flowchart move together, so students see that each line of pseudocode is a block or an arrow in the drawing. Watch the tries box count 1, 2, 3 on the repetition step.` },
-    { type: "practice", scene: "w3p5", k: "PRACTICE", t: "Problem 5 · The delivery charge",
-      notes: `The rule contains a boundary: 'Rs 2000 or more'. Students who write 'more than 2000' will get the Rs 2000 order wrong. Do not point it out; the test table in the task will reveal it.\n\nIn Week 3 Lecture 2 this exact algorithm becomes a real program, and an AI makes exactly this mistake.` },
-    { type: "solution", scene: "w3s5", k: "SOLUTION", t: "Problem 5 · Watch the Rs 2000 order",
-      notes: `Ask who got Rs 2150 for the Rs 2000 order. Some always do: they wrote 'more than 2000'. The rule said 'or more'. One word in the rule, one symbol in the algorithm.\n\nKeep this slide in mind: in the next lecture an AI writes this program and makes the same mistake.\n\nEach click sends one order through the flowchart while the matching pseudocode line lights up, and fills one row of the table. Step 5 shows the wrong version (> instead of >=) with the Rs 2000 order, so students see exactly where Rs 2150 comes from.` }
+    { type: "cover", scene: "w3cover", k: "WEEK 3 · LECTURE 1", t: "How instructions become apps", sub: "Algorithms, flowcharts and pseudocode", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "w3chai", k: "WEEK 3 · LECTURE 1", t: "An algorithm is a recipe" },
+    { scene: "w3atm", k: "WEEK 3 · LECTURE 1", t: "Drawing it: the ATM PIN check" },
+    { scene: "w3pseudo", k: "WEEK 3 · LECTURE 1", t: "Writing it: pseudocode" },
+    { type: "practice", scene: "w3p5", k: "PRACTICE", t: "Problem 5 · The delivery charge" },
+    { type: "solution", scene: "w3s5", k: "SOLUTION", t: "Problem 5 · Watch the Rs 2000 order" }
   ]
 });
 })();

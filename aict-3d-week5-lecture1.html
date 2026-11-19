@@ -7,7 +7,7 @@
 <!--
   AICT · Week 5 · Lecture 1 · How websites are built (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w5l1.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -879,18 +874,12 @@ window.AICT.run({
   title: "Applications of ICT · Week 5 · Lecture 1",
   foot: "Applications of ICT · Week 5 · Lecture 1",
   slides: [
-    { type: "cover", scene: "w5cover", k: "WEEK 5 · LECTURE 1", t: "How websites are built", sub: "Three languages, two sides, one page", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can say what HTML, CSS and JavaScript each do, read a tiny HTML page, and tell the front end from the back end.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "house", k: "WEEK 5 · LECTURE 1", t: "Three languages, one house",
-      notes: `The house analogy: HTML is the walls and rooms, CSS is the paint and furniture, JavaScript is the wiring that makes the switches do something.\n\nStudents do not need to learn any of these languages in this course. They need to know which one is responsible for what, so they can describe a problem precisely - to a developer or to an AI.\n\nThe slide alternates: first the house, then the same idea on a real page. The page on the right is a real page running inside the slide. With CSS, look closely: color: orange changes the colour of the button's text, nothing else. With JavaScript, the pointer clicks Buy and an item lands in the cart. On the wiring step, wait for the switch to turn orange: the lamp comes on and the door opens.` },
-    { scene: "tiny", k: "WEEK 5 · LECTURE 1", t: "A tiny web page",
-      notes: `Read the HTML aloud. Tags come in pairs: <h1> opens a heading, </h1> closes it. Everything between them is the heading.\n\nIf you have a projector, paste this into a file called page.html and open it in a browser. The lab does this, and students then ask an AI to add CSS to it.\n\nThe browser window on the slide is showing these exact eight lines. Before each click, ask the class what the highlighted line will add to the page.` },
-    { scene: "sides", k: "WEEK 5 · LECTURE 1", t: "Front end and back end",
-      notes: `The restaurant again: the front end is the dining hall the customer sees; the back end is the kitchen, the store room and the accounts office they never see.\n\nThe last row is the important one for security: a check done only in the front end can be skipped by anyone who knows how. Real checks must happen on the server.\n\nOn the password step, the phone only asks "is it empty?". Watch the password cross the wall: the real check happens at the servers.` },
-    { type: "practice", scene: "p9", k: "PRACTICE", t: "Problem 9 · Which one is responsible?",
-      notes: `Part (a) has a deliberately tricky row: 'make the site fit a phone screen' is CSS, not JavaScript. Many students say JavaScript because it sounds technical.\n\nFor part (b), the point is that the browser ignores the extra spaces and line breaks in HTML; the tags decide the layout.` },
-    { type: "solution", scene: "s9", k: "SOLUTION", t: "Problem 9 · Structure, style, behaviour",
-      notes: `Item 6 can reasonably be argued as JavaScript in the browser - but the real check must also happen on the server (back end). Praise anyone who says so.\n\nFor (b), browsers collapse runs of spaces into one, and a line break inside a <p> is just another space. Students who expected the gaps and the line break to show have just learned why web designers use CSS for layout.\n\nBefore each click in part (a), ask the class to vote: structure, style or behaviour? The browser window in part (b) is showing the exact four lines from the problem.` }
+    { type: "cover", scene: "w5cover", k: "WEEK 5 · LECTURE 1", t: "How websites are built", sub: "Three languages, two sides, one page", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "house", k: "WEEK 5 · LECTURE 1", t: "Three languages, one house" },
+    { scene: "tiny", k: "WEEK 5 · LECTURE 1", t: "A tiny web page" },
+    { scene: "sides", k: "WEEK 5 · LECTURE 1", t: "Front end and back end" },
+    { type: "practice", scene: "p9", k: "PRACTICE", t: "Problem 9 · Which one is responsible?" },
+    { type: "solution", scene: "s9", k: "SOLUTION", t: "Problem 9 · Structure, style, behaviour" }
   ]
 });
 })();

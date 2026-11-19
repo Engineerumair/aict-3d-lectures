@@ -7,7 +7,7 @@
 <!--
   AICT · Week 4 · Lecture 2 · What happens when you open daraz.pk (3D)
   One file, no internet needed. Open in Chrome or Edge.
-  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Keys: Right / Space = next step, Left = back, F = full screen.
   Drag any 3D scene with the mouse to look at it from another side.
   Built from src/w4l2.js by src/build.py. Edit the source, not this file.
 -->
@@ -162,14 +162,12 @@ body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body);
       <button id="next" class="primary" aria-label="Next">Next →</button>
       <button id="again">Replay slide</button>
       <button id="full">Full screen</button>
-      <button id="nbtn">Notes</button>
       <label for="jump" class="hint">Go to</label>
       <select id="jump"></select>
     </div>
     <span class="pos" id="pos"></span>
   </div>
-  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
-  <div class="notes" id="notes" hidden></div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
 </div>
 <script>
 window.AICT = (() => {
@@ -388,7 +386,6 @@ function run(DECK) {
     }
     slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
     document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
-    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
     document.getElementById("jump").value = String(si);
     document.getElementById("prev").disabled = si === 0 && step === 0;
     document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
@@ -409,13 +406,11 @@ function run(DECK) {
   document.getElementById("prev").addEventListener("click", prev);
   document.getElementById("again").addEventListener("click", () => goSlide(si, false));
   document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
-  const notesEl = document.getElementById("notes");
-  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  // the published decks are for students: no speaker notes, no notes button
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
-    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
     else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
     else if (e.key === "Home") goSlide(0, false);
     else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
@@ -936,20 +931,13 @@ window.AICT.run({
   title: "Applications of ICT · Week 4 · Lecture 2",
   foot: "Applications of ICT · Week 4 · Lecture 2",
   slides: [
-    { type: "cover", scene: "cover", k: "WEEK 4 · LECTURE 2", t: "What happens when you open daraz.pk", sub: "Names, servers, requests, and the padlock", badge: "Applications of ICT · BS Computer Science · Semester 1",
-      notes: `Aim: students can trace a web page from the typed address to the drawn page, explain DNS and the client-server model, and judge whether a web address is safe to type a password into.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
-    { scene: "dns", k: "WEEK 4 · LECTURE 2", t: "Names for people, numbers for computers",
-      notes: `The phone contacts analogy is exact: you tap 'Ammi', the phone dials the number stored for that name. You never type the number.\n\nThe address shown is from a range reserved for examples, not Daraz's real one. Real sites have many addresses and they change; that is one more reason we use names.\n\nThe two halves of the scene do the same thing: a name goes into the book and a number comes out. Point at the pulled-out row each time.` },
-    { scene: "client", k: "WEEK 4 · LECTURE 2", t: "Client and server",
-      notes: `The restaurant analogy: the customer (client) orders, the kitchen (server) prepares and sends back. The waiter carries the order both ways - that role returns in Week 6 as the API.\n\nStudents have all seen a 404 page. Now they know it is the server's way of saying 'I received your request, but that page does not exist.'\n\nOn the three code steps the request goes out and the answer comes back with its code. The last click shows the code table for students to copy.` },
-    { scene: "trace", k: "TRACE IT", t: "Opening daraz.pk",
-      notes: `Every step here is something from this week: DNS, packets, client and server, plus a database (Week 7).\n\nThe whole sequence usually takes well under a second. Ask: which step do you think takes longest? (Often the database search or the distance to the server.)\n\nAsk the class to name the tag before you click, as in Week 1. The address 203.0.113.10 is the example address from the DNS slide, not Daraz's real one.` },
-    { scene: "padlock", k: "WEEK 4 · LECTURE 2", t: "The padlock: what it does and does not mean",
-      notes: `This is the most practically useful slide of the week. Many students believe the padlock means 'this site is safe'. It does not: it means the connection is private. A scam site can have a padlock too, and most now do.\n\nThe skill that actually protects them is reading the domain name. That is the practice problem.\n\nThe red open envelope is plain http; the dark locked one is https. On the scam road the envelope is still locked: the padlock was never the problem.` },
-    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 8 · Would you type your password here?",
-      notes: `Give no hints on the rule; the solution teaches it. Expect most students to trust anything containing a famous name.\n\nThe third address is the hardest and the most common trick: the real domain is at the end, not the start.` },
-    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 8 · Read the name from the right",
-      notes: `The rule that protects them: find the first single slash after https://, then read the name just before it from right to left. The last two parts (jazzcash.com.pk, free-rewards.net) are who really owns the site.\n\nB is a real JazzCash address but without HTTPS; in practice browsers redirect, but the habit is: never type a password where the address starts with plain http.\n\nEach address is laid out as blocks. The red pin marks the first single slash and the red arrow reads leftwards from it; the part it lands on rises and is marked as the owner. D has no slash after the name, so read from the end.` }
+    { type: "cover", scene: "cover", k: "WEEK 4 · LECTURE 2", t: "What happens when you open daraz.pk", sub: "Names, servers, requests, and the padlock", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "dns", k: "WEEK 4 · LECTURE 2", t: "Names for people, numbers for computers" },
+    { scene: "client", k: "WEEK 4 · LECTURE 2", t: "Client and server" },
+    { scene: "trace", k: "TRACE IT", t: "Opening daraz.pk" },
+    { scene: "padlock", k: "WEEK 4 · LECTURE 2", t: "The padlock: what it does and does not mean" },
+    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 8 · Would you type your password here?" },
+    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 8 · Read the name from the right" }
   ]
 });
 })();
