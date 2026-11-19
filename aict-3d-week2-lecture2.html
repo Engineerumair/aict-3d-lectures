@@ -424,11 +424,16 @@ function run(DECK) {
   function fit() {
     const full = document.fullscreenElement === frame;
     const w = full ? window.innerWidth : frame.clientWidth;
-    const h = full ? window.innerHeight : w * 720 / 1280;
+    // outside full screen, keep the slide and the button row inside the window together
+    // (a phone held sideways is wide but short, so the width alone would push the buttons off screen)
+    const ctl = document.querySelector(".controls");
+    const room = window.innerHeight - (ctl ? ctl.offsetHeight : 0) - 24;
+    const h = full ? window.innerHeight : Math.min(w * 720 / 1280, Math.max(room, 200));
     const s = Math.min(w / 1280, h / 720);
     stage.style.transform = `scale(${s})`;
-    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
-    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+    stage.style.left = (w - 1280 * s) / 2 + "px";
+    if (full) stage.style.top = (h - 720 * s) / 2 + "px";
+    else { stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
   }
   window.addEventListener("resize", fit);
   document.addEventListener("fullscreenchange", fit);
