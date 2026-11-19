@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 2 · Lecture 2 · The operating system (3D)</title>
+<!--
+  AICT · Week 2 · Lecture 2 · The operating system (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Drag any 3D scene with the mouse to look at it from another side.
+  Built from src/w2l2.js by src/build.py. Edit the source, not this file.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  const notesEl = document.getElementById("notes");
+  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    const h = full ? window.innerHeight : w * 720 / 1280;
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 2 · Lecture 2 · The operating system (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, shade, css } = window.AICT;
+
+css(`
+.strip { transition: opacity 500ms; } .strip.hide, .hide .strip, .hide .plate { opacity: 0; }
+.lab.xl { font-size: 30px; padding: 6px 18px; }
+.lab.huge { font-size: 36px; padding: 6px 20px; }
+.say.lg { width: 320px; font-size: 22px; }
+.pk.lg { font-size: 24px; padding: 6px 12px; }
+.say.wide { width: 330px; }
+.card.green { background: var(--green-t); } .card.green h4 { color: var(--green); }
+.card ul { margin: 6px 0 0; padding-left: 22px; } .card ul li { margin: 7px 0; }
+.dlg { display: flex; flex-direction: column; gap: 8px; font: 600 16px/1.25 var(--f-body); text-align: center; height: 100%; justify-content: center; }
+.dlg span { display: block; border-radius: 8px; padding: 6px 4px; color: #fff; font-weight: 700; }
+.dlg .allow { background: var(--green); } .dlg .while { background: var(--amber); } .dlg .deny { background: var(--red); } .dlg .ask { background: var(--vio); }
+.ptab { width: 100%; border-collapse: collapse; font: 400 18px/1.3 var(--f-body); }
+.ptab th { text-align: left; font: 700 13px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 6px; }
+.ptab td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.ptab td:first-child { font-weight: 700; color: var(--vio-d); }
+.ptab .allow { color: var(--green); font-weight: 700; } .ptab .while { color: var(--amber); font-weight: 700; } .ptab .deny { color: var(--red); font-weight: 700; }
+.ptab .blank { border-bottom: 2px dotted #B9B3CF; height: 22px; }
+`);
+
+// The permission gate: lockers of private things, a gate, the operating system as guard, and apps that queue up.
+function buildGate(W, lockers, apps, opt) {
+  opt = opt || {};
+  const G = {}, n = lockers.length, m = apps.length;
+  const lx = (i) => 650 + (i - (n - 1) / 2) * 150, qx = (j) => 650 + (j - (m - 1) / 2) * (m > 4 ? 215 : 245), bw = m > 4 ? 200 : 230;
+  lockers.forEach((t, i) => W.box({ x: lx(i), y: -220, w: 132, d: 70, h: 160, c: "#6B6680", front: `<div class="ftxt" style="font-size:19px;align-items:flex-start;padding-top:8px">${t}</div>` }));
+  W.plate(650, -150, n * 150 + 60, 250, "city", "");
+  [450, 850].forEach((x) => W.box({ x, y: -30, w: 16, d: 16, h: 170, c: "#8E88A6" }));
+  const arm = (c, z) => { const b = W.box({ x: 650, y: -30, z, w: 384, d: 12, h: 40, c, cls: "hide", front: `<div class="ftxt" style="font-size:21px"></div>` }); b.txt = b.front.firstChild; return b; };
+  G.arms = { ask: arm("#6E52B5", 46), allow: arm("#1B7F5A", 124), while: arm("#C9761F", 124), deny: arm("#AC3B2A", 46) };
+  const big = opt.huge ? "huge" : "xl";
+  G.os = W.person(965, -90, "#4B2E83", "Operating system"); G.os.lab.in.innerHTML = `<span class="lab ${big}">Operating system</span>`;
+  G.you = W.person(1100, 50, "#AC3B2A", "You"); G.you.lab.in.innerHTML = `<span class="lab ${big}">You</span>`;
+  G.apps = apps.map((a, j) => {
+    const b = W.box({ x: qx(j), y: 310, w: bw, d: 46, h: 84, c: "#4B2E83", cls: "nt", front: `<div class="ftxt" style="font-size:19px;flex-direction:column;line-height:1.15"><b style="font-size:21px">${a.n}</b>asks for: ${a.q}</div>` });
+    b.v = W.bb({ x: bw / 2, y: 23, z: j % 2 ? 150 : 92, cls: "hide", html: `<span class="lab ${big} ${a.cls}">${a.v}</span>` }, b); return b;
+  });
+  if (opt.phone != null) G.ph = W.phone(opt.phone, -40, { w: 176, h: 250, d: 14 });
+  const showArm = (k, txt) => { Object.keys(G.arms).forEach((key) => W.show(G.arms[key], key === k)); G.arms[k].txt.textContent = txt; };
+  const dlg = (a, done) => { if (G.ph) G.ph.scr.innerHTML = a ? `<div class="dlg"><div>Allow <b>${a.n}</b> to use <b>${a.q}</b>?</div><span class="${done ? a.kind : "ask"}">${done ? a.v : "?"}</span></div>` : `<div class="dlg"><div>${opt.idle || ""}</div></div>`; };
+  // cur: the app being decided now (-1 before the first, m when all are done)
+  G.set = (cur, fwd) => {
+    showArm("ask", opt.ask || "The operating system asks you first"); dlg(null);
+    apps.forEach((a, j) => {
+      const b = G.apps[j], q = [qx(j), 310, 0], gate = [650, 70, 0], dest = [a.to >= 0 ? lx(a.to) : 0, -125, 0];
+      if (j > cur) { W.put(b, q[0], q[1], 0); W.show(b.v, false); return; }
+      W.put(b, q[0], q[1], 0); W.show(b.v, true);
+      if (j < cur) return;
+      if (a.to >= 0) W.fly(b, [gate, gate, gate, dest, dest, q], 6000, fwd, 300); else W.fly(b, [gate, gate, gate, q], 4200, fwd, 300);
+      const decide = () => { showArm(a.kind, a.v); W.show(b.v, true); dlg(a, true); };
+      if (fwd) { W.show(b.v, false); dlg(a, false); W.later(decide, 1700); } else decide();
+    });
+  };
+  G.cam = () => ({ x: opt.phone != null ? (opt.phone + 1100) / 2 : 650, y: 90, s: opt.phone != null && opt.phone < 100 ? .8 : .84, rz: 6, py: 90 });
+  return G;
+}
+
+// Cover: the manager at the desk, apps all around.
+S.cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  W.box({ y: 30, w: 230, d: 70, h: 70, c: "#FFFFFF", front: `<div class="ftxt dark" style="font:700 30px var(--f-head)">Operating system</div>` }, g);
+  W.box({ y: -40, w: 70, d: 50, h: 24, c: "#B9B3CF" }, g);
+  W.person(0, -40, "#241C3B", "", g, 24);
+  [["#1B7F5A", "WhatsApp"], ["#AC3B2A", "YouTube"], ["#C9761F", "Camera"], ["#6E52B5", "Maps"], ["#1976D2", "Gmail"]].forEach((a, i) => {
+    const t = (30 + i * 30) * Math.PI / 180;
+    W.box({ x: Math.cos(t) * 215, y: Math.sin(t) * 215, w: 92, d: 50, h: 56, c: a[0], front: `<div class="ftxt" style="font-size:18px">${a[1]}</div>` }, g);
+  });
+  W.cam({ rx: 60, rz: 0, s: 1, py: 150 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// The hotel manager: guests (apps) ask the manager (the operating system) for everything.
+S.hotel = (root) => {
+  const W = World(root, VP);
+  W.ground(-280, -400, 1820, 940);
+  const roomX = [70, 250, 430];
+  roomX.forEach((x, i) => W.plate(x, -180, 124, 130, "zone", `<span style="font-size:17px;letter-spacing:.04em">Room ${i + 1}</span>`));
+  const ramLab = W.bb({ x: 250, y: -95, z: 0, html: `<span class="lab big">Rooms = RAM</span>` });
+  W.db(640, -200, ["files", "files", "files"], { w: 150, d: 90, c: "#C9761F" });
+  const stoLab = W.bb({ x: 640, y: -200, z: 112, html: `<span class="lab big">Store room = storage</span>` });
+  W.box({ x: 600, y: 60, w: 320, d: 60, h: 54, c: "#4B2E83", front: `<div class="ftxt" style="font-size:23px">Reception</div>` });
+  W.box({ x: 600, y: 0, w: 70, d: 44, h: 22, c: "#B9B3CF" });
+  const mgr = W.person(600, 0, "#241C3B", "Hotel manager", null, 22);
+  const hw = ["Screen", "Camera", "Speaker", "Wi-Fi"].map((t, i) => W.box({ x: 900 + i * 112, y: -170, w: 98, d: 60, h: 84, c: "#6B6680", front: `<div class="ftxt" style="font-size:19px">${t}</div>` }));
+  W.box({ x: 1068, y: -90, w: 460, d: 10, h: 34, c: "#AC3B2A", front: `<div class="ftxt" style="font-size:19px">Hardware: ask the manager first</div>` });
+  const names = ["WhatsApp", "YouTube", "Camera app"], cols = ["#1B7F5A", "#AC3B2A", "#C9761F"];
+  const pos = { start: [[260, 270], [370, 290], [480, 270]], desk: [[470, 160], [600, 175], [730, 160]], room: roomX.map((x) => [x, -170]) };
+  const guests = names.map((t, i) => W.person(pos.start[i][0], pos.start[i][1], cols[i], "Guest", null, 0));
+  const chip = W.box({ x: 470, y: 160, z: 130, w: 44, d: 44, h: 14, c: "#241C3B", cls: "nt hide" });
+  W.bb({ x: 22, y: 22, z: 22, html: `<span class="lab big">Processor</span>` }, chip);
+  const files = [0, 1].map((i) => W.box({ x: 600, y: 175, z: 100, w: 46, d: 34, h: 22, c: "#C9761F", cls: "nt hide", front: `<div class="ftxt" style="font-size:13px">file</div>` }));
+  const req = W.box({ x: 110, y: -170, z: 110, w: 30, d: 22, h: 18, c: "#C9761F", cls: "nt hide" });
+  const reqLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk lg">May I use the camera?</span>` }, req);
+  const okLab = W.bb({ x: 1012, y: -170, z: 150, cls: "hide", html: `<span class="lab big good">Allowed by the manager</span>` });
+  const door = W.board(600, 330, "🔒 Passwords · Fingerprint unlock · Permissions for each app", { w: 640, h: 54, pole: 0, c: "#1B7F5A", fs: 21 }); door.classList.add("hide");
+  const thief = W.person(1010, 350, "#3A3A3A", ""); thief.classList.add("hide");
+  W.bb({ z: 96, html: `<span class="lab big bad">Stranger: no entry</span>` }, thief);
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const head = el(root, "ov card hide", `<h4 style="margin:0">Operating systems you use</h4>`); head.style.cssText = "left:64px;top:132px;width:1152px;";
+  const oss = [["Android, iOS", "phones and tablets"], ["Windows, macOS, Linux", "laptops and desktops"], ["Linux", "most of the servers behind the internet"]].map((c, i) => {
+    const e = el(root, "ov card hide", `<h4 style="font-size:28px">${c[0]}</h4><span style="font-size:22px">${c[1]}</span>`); e.style.cssText = `left:${64 + i * 392}px;top:214px;width:368px;height:170px;transition-delay:${i * 250}ms;`; return e;
+  });
+  const caps = [
+    `A hotel. The guests never touch the building's wiring. They ask the manager.`,
+    `The manager is the operating system. The guests are the apps. 1. Runs the apps: starts and stops them, and shares the processor between them.`,
+    `2. Manages memory and storage: decides which app gets RAM, and where each file is kept.`,
+    `3. Controls the hardware. Screen, camera, speaker, Wi-Fi: apps must ask the OS to use them.`,
+    `4. Keeps you secure: passwords, fingerprint unlock, and permissions for each app.`,
+    `Operating systems you use: Android and iOS, Windows, macOS and Linux. Linux also runs most of the servers behind the internet.`,
+    `Apps never touch the hardware directly. They ask the operating system, like guests asking the hotel manager.`
+  ];
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    mgr.lab.in.innerHTML = `<span class="lab big">${step >= 1 ? "Operating system" : "Hotel manager"}</span>`;
+    guests.forEach((gst, i) => { gst.lab.in.innerHTML = `<span class="lab big">${step >= 1 ? names[i] : "Guest"}</span>`; const p = step === 0 ? pos.start[i] : step === 1 ? pos.desk[i] : pos.room[i]; W.moveGrp(gst, p[0], p[1], 0); });
+    W.show(ramLab, step >= 2); W.show(stoLab, step >= 2);
+    W.show(chip, step === 1);
+    if (step === 1) { W.put(chip, 470, 160, 130); W.fly(chip, [[600, 175, 130], [730, 160, 130], [470, 160, 130], [600, 175, 130], [730, 160, 130], [470, 160, 130], [600, 175, 130]], 6000, fwd, 1400); }
+    files.forEach((f, i) => { W.show(f, step >= 2); W.put(f, 610 + i * 50, -200, 102); if (step === 2 && fwd) { W.put(f, pos.desk[i + 1][0], pos.desk[i + 1][1], 100); W.fly(f, [[640, -60, 190], [610 + i * 50, -200, 102]], 1500, true, 1300 + i * 500); } });
+    W.show(req, step === 3); W.show(okLab, step === 3 && !fwd);
+    if (step === 3) { W.put(req, 110, -170, 110); W.fly(req, [[600, 0, 150], [600, 0, 150], [1012, -120, 40]], 3600, fwd, 600); if (fwd) W.later(() => W.show(okLab, true), 4300); }
+    hw.forEach((b) => b.classList.toggle("dim", step === 1 || step === 2));
+    W.show(door, step === 4); W.show(thief, step === 4);
+    W.show(veil, step === 5); W.show(head, step === 5); oss.forEach((c) => W.show(c, step === 5));
+    W.cam([{ x: 640, y: 30, s: .84, rz: 8, py: 110 }, { x: 600, y: 110, s: 1.12, rz: 8, py: 140 }, { x: 400, y: -70, s: 1.0, rz: 8, py: 150 }, { x: 660, y: -60, s: .88, rz: 6, py: 140 },
+      { x: 660, y: 120, s: .84, rz: 6, py: 100 }, { x: 620, y: 20, s: .74, rz: 8, py: 110 }, { x: 660, y: 0, s: .9, rz: 6, py: 130 }][step]);
+    return { cap: caps[step], ck: step === 6 ? "good" : "" };
+  } };
+};
+
+// Three ways to run software: three platforms.
+S.ways = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -320, 1420, 680);
+  const C = ["#4B2E83", "#1B7F5A", "#C9761F"], Z = 40;
+  const defs = [
+    { n: "System software", a: "Runs the device itself", ex: "Windows, Android, device drivers", how: "Comes with the device" },
+    { n: "Installed apps", a: "Downloaded and kept on the device", ex: "WhatsApp, MS Word, games", how: "Install from an official store" },
+    { n: "Web apps", a: "Run inside the browser, nothing to install", ex: "Google Docs, Gmail, your university portal", how: "Just open the link" }
+  ];
+  defs.forEach((p, i) => {
+    p.x = i * 410; const g = p.g = W.grp(p.x, 0, 0);
+    W.box({ w: 340, d: 230, h: Z, c: C[i], ct: shade(C[i], .8), front: `<div class="ftxt ped"><b style="color:${C[i]}">${i + 1}</b>${p.n}</div>` }, g);
+    p.say = W.bb({ x: p.x, y: -120, z: Z + 150, cls: "hide", html: `<span class="say wide">${p.a}<i>Examples: ${p.ex}</i></span>` });
+    p.how = W.bb({ x: p.x, y: 120, z: Z + 2, cls: "hide", html: `<span class="lab big good">${p.how}</span>` });
+  });
+  W.db(-80, -10, ["device drivers", "Android", "Windows"], { w: 150, d: 100, c: "#4B2E83", fs: 17, z: Z }, defs[0].g);
+  W.laptop(85, 0, { z: Z }, defs[0].g);
+  const ph = W.phone(-95, 20, { w: 84, h: 132, z: Z }, defs[1].g); ph.scr.innerHTML = `<div class="bub sys">My apps</div>`;
+  W.board(90, -60, "Official store", { w: 160, h: 46, pole: 96, c: "#1B7F5A", fs: 19, z: Z }, defs[1].g);
+  const inst = ["WhatsApp", "MS Word", "games"].map((t, k) => W.box({ x: 500, y: -60, z: Z + 150, w: 104, d: 44, h: 30, c: ["#1B7F5A", "#1976D2", "#AC3B2A"][k], cls: "nt", front: `<div class="ftxt" style="font-size:17px">${t}</div>` }));
+  const lp = W.laptop(-95, 10, { z: Z }, defs[2].g); lp.scr.innerHTML = `<div class="bub sys">browser</div><div class="bub in">link</div>`;
+  W.db(90, -20, ["university portal", "Gmail", "Google Docs"], { w: 156, d: 90, c: "#C9761F", fs: 16, z: Z }, defs[2].g);
+  const cable = W.strip(-40, 30, 20, 0, { z: Z + 4, parent: defs[2].g, w: 12 });
+  const movers = [0, 1].map(() => W.box({ x: 410, y: 60, z: Z, w: 60, d: 40, h: 30, c: "#8E88A6", cls: "nt hide" }));
+  const caps = [
+    `There are three ways to run software. Look at where the software lives.`,
+    `System software runs the device itself. Examples: Windows, Android, device drivers. It comes with the device.`,
+    `Installed apps are downloaded and kept on the device. Examples: WhatsApp, MS Word, games. Install from an official store.`,
+    `Web apps run inside the browser, nothing to install. Examples: Google Docs, Gmail, your university portal. Just open the link.`,
+    `More and more software is moving into the third column. You will see why in Week 13.`
+  ];
+  return { n: 5, W, go(step, fwd) {
+    W.clear();
+    defs.forEach((p, i) => { p.g.classList.toggle("dim", step >= 1 && step <= 3 && step !== i + 1); W.show(p.say, step === i + 1); W.show(p.how, step === i + 1 || step === 4); });
+    inst.forEach((b, k) => { b.classList.toggle("dim", step === 1 || step === 3); W.show(b, step >= 2); W.put(b, 470, 55, Z + k * 33); if (step === 2 && fwd) { W.put(b, 500, -60, Z + 150); W.fly(b, [[470, 55, Z + 150], [470, 55, Z + k * 33]], 1300, true, 500 + k * 600); } });
+    cable.classList.toggle("on", step >= 3);
+    movers.forEach((b, k) => { W.show(b, step === 4); W.put(b, 910, -20, Z + 104 + k * 33); if (step === 4 && fwd) { W.put(b, 520 + k * 20, 90, Z); W.fly(b, [[700, 60, Z + 230], [910, -20, Z + 230], [910, -20, Z + 104 + k * 33]], 2000, true, 500 + k * 800); } });
+    if (step === 0 || step === 4) W.cam({ x: 410, y: 10, s: .86, rz: 8, py: 110 }); else W.cam({ x: defs[step - 1].x, y: -10, s: 1.2, rz: 12, py: 140 });
+    return { cap: caps[step], ck: step === 4 ? "good" : "" };
+  } };
+};
+
+// Permissions: the operating system is a guard at the gate, and it asks you.
+S.perm = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -400, 1900, 900);
+  const apps = [
+    { n: "Careem", q: "Location", v: "Yes", cls: "good", kind: "allow", to: 1, why: "It must know where to pick you up." },
+    { n: "WhatsApp", q: "Contacts", v: "Yes", cls: "good", kind: "allow", to: 2, why: "To show which of your contacts use WhatsApp." },
+    { n: "A flashlight app", q: "Contacts and location", v: "No", cls: "bad", kind: "deny", to: -1, why: "A torch needs neither. Your data may be sold." },
+    { n: `"Free HD Wallpapers"`, q: "Read your SMS", v: "Danger", cls: "bad", kind: "deny", to: -1, why: "It could read the one-time codes your bank sends." }
+  ];
+  const G = buildGate(W, ["Camera", "Location", "Contacts", "Messages (SMS)"], apps, { phone: 190, idle: "Before an app can use your private things, the phone asks you." });
+  return { n: 6, W, go(step, fwd) {
+    W.clear();
+    const cur = step - 1; G.set(cur, fwd); W.cam(G.cam());
+    if (step === 0) return { cap: `Before an app can use your camera, location, contacts or messages, the operating system asks you.` };
+    if (step === 5) return { cap: `The question to ask every time: does this app NEED this to do its job? If not, tap Deny.`, ck: "good" };
+    const a = apps[cur];
+    return { cap: `${a.n} asks for: ${a.q}. Reasonable? ${a.v}. ${a.why}`, ck: a.cls };
+  } };
+};
+
+// Updates and where apps come from: every app is a door into your phone.
+S.upd = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -380, 1820, 860);
+  W.box({ x: 600, y: -110, w: 760, d: 30, h: 170, c: "#B9B3CF", front: `<div class="ftxt dark" style="align-items:flex-start;padding-top:4px;font-size:24px">Your phone</div>` });
+  const doorX = [370, 600, 830], doorT = ["Operating system", "An app you use", "An app you no longer use"];
+  const doors = doorX.map((x, i) => W.box({ x, y: -90, w: 150, d: 8, h: 124, c: ["#4B2E83", "#6E52B5", "#6B6680"][i], front: `<div class="ftxt" style="font-size:18px">${doorT[i]}</div>` }));
+  const bricks = W.box({ x: 830, y: -89, w: 150, d: 8, h: 124, c: "#B9B3CF", cls: "hide", front: `<div class="ftxt dark" style="font-size:19px">Deleted: one door fewer</div>` });
+  const hole = W.bb({ x: 370, y: -30, z: 150, html: `<span class="lab xl bad">Security hole</span>` });
+  const lock = W.box({ x: 370, y: -78, z: 40, w: 60, d: 10, h: 46, c: "#1B7F5A", cls: "nt hide", front: `<div class="ftxt" style="font-size:24px">🔒</div>` });
+  const lockLab = W.bb({ x: 370, y: -30, z: 150, cls: "hide", html: `<span class="lab big good">Update installed: locked</span>` });
+  const thief = W.person(330, 130, "#3A3A3A", "Thief");
+  const store = W.board(60, 60, "Google Play · App Store · official website", { w: 300, h: 70, pole: 90, c: "#1B7F5A", fs: 19 });
+  const good = W.box({ x: 60, y: 110, z: 0, w: 70, d: 40, h: 40, c: "#1B7F5A", cls: "nt hide", front: `<div class="ftxt" style="font-size:16px">app ✓</div>` });
+  const stall = W.board(1160, 60, "APK on WhatsApp · random websites", { w: 290, h: 70, pole: 90, c: "#AC3B2A", fs: 19 });
+  const bad = W.box({ x: 1160, y: 110, z: 0, w: 96, d: 44, h: 44, c: "#AC3B2A", cls: "nt hide", front: `<div class="ftxt" style="font-size:15px"></div>` });
+  const badLab = W.bb({ x: 48, y: 22, z: 52, html: "" }, bad);
+  const later = W.bb({ x: 600, y: -30, z: 150, cls: "hide", html: `<span class="lab big warn">Update? "Later" for months</span>` });
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const doC = el(root, "ov card green hide", `<h4>DO</h4><ul><li>Install updates for the operating system and apps. Most fix security holes</li><li>Install apps only from Google Play, the App Store or the official website</li><li>Delete apps you no longer use. Each one is a door into your phone</li></ul>`);
+  doC.style.cssText = "left:64px;top:136px;width:564px;height:300px;";
+  const dontC = el(root, "ov card red hide", `<h4>DON'T</h4><ul><li>Install APK files sent on WhatsApp or found on random websites</li><li>Download "free premium" or cracked versions of paid apps: a common way malware arrives</li><li>Postpone security updates for months</li></ul>`);
+  dontC.style.cssText = "left:652px;top:136px;width:564px;height:300px;transition-delay:250ms;";
+  const caps = [
+    `Each app is a door into your phone. Thieves already know how to open some of these doors.`,
+    `DO: install updates for the operating system and apps. Most fix security holes.`,
+    `DO: install apps only from Google Play, the App Store or the official website.`,
+    `DO: delete apps you no longer use. Each one is a door into your phone.`,
+    `DON'T: install APK files sent on WhatsApp or found on random websites.`,
+    `DON'T: download "free premium" or cracked versions of paid apps: a common way malware arrives.`,
+    `DON'T: postpone security updates for months.`,
+    `An update is usually a lock fitted to a door that thieves already know how to open.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    const locked = step >= 1;
+    W.show(hole, step === 0); W.show(lock, locked); W.show(lockLab, step === 1 && !fwd);
+    W.put(lock, 370, -78, 40);
+    if (step === 1 && fwd) { W.put(lock, 370, -78, 330); W.fly(lock, [[370, -78, 40]], 1100, true, 600); W.later(() => W.show(lockLab, true), 1700); }
+    // the thief tries door 1, and later walks in through the door that was never updated
+    W.moveGrp(thief, step === 6 ? 690 : step === 1 ? 250 : 330, step === 6 ? -20 : step === 1 ? 20 : 130, 0);
+    thief.lab.in.innerHTML = `<span class="lab xl ${step === 6 ? "bad" : ""}">${step === 1 ? "Thief: locked out" : step === 6 ? "Thief walks in" : "Thief"}</span>`;
+    W.show(thief, step <= 1 || step === 6 || step === 7);
+    W.show(good, step === 2); W.put(good, 600, 20, 0); if (step === 2 && fwd) { W.put(good, 60, 110, 0); W.fly(good, [[330, 90, 120], [600, 20, 0]], 1600, true, 500); }
+    W.show(doors[2], step < 3); W.show(bricks, step >= 3);
+    W.show(bad, step === 4 || step === 5); W.put(bad, 760, 40, 0);
+    bad.front.firstChild.textContent = step === 5 ? "FREE PREMIUM" : "APK file";
+    badLab.in.innerHTML = step === 5 ? `<span class="say bad lg">Cracked "free premium" app<i>Malware hidden inside</i></span>` : `<span class="say bad lg">APK from a stranger<i>Nobody checked what is inside</i></span>`;
+    if (step === 4 && fwd) { W.put(bad, 1160, 110, 0); W.fly(bad, [[960, 80, 120], [760, 40, 0]], 1600, true, 500); }
+    W.show(later, step === 6);
+    store.classList.toggle("dim", step >= 4 && step <= 6); stall.classList.toggle("dim", step >= 1 && step <= 3);
+    W.show(veil, step === 7); W.show(doC, step === 7); W.show(dontC, step === 7);
+    W.cam([{ x: 600, y: 10, s: .8, rz: 8, py: 120 }, { x: 420, y: -20, s: 1.15, rz: 8, py: 150 }, { x: 380, y: 20, s: .98, rz: 8, py: 140 }, { x: 720, y: -30, s: 1.1, rz: 8, py: 150 },
+      { x: 880, y: 20, s: .98, rz: 8, py: 140 }, { x: 880, y: 20, s: .98, rz: 8, py: 140 }, { x: 600, y: -20, s: 1.1, rz: 8, py: 150 }, { x: 600, y: 10, s: .8, rz: 8, py: 120 }][step]);
+    return { cap: caps[step], ck: step >= 1 && step <= 3 ? "good" : step >= 4 && step <= 6 ? "bad" : step === 7 ? "warn" : "" };
+  } };
+};
+
+const P4 = [
+  { n: "Daraz", q: "Camera", v: "While using", cls: "warn", kind: "while", to: 0, why: "To scan a product or upload a review photo, only when you choose to" },
+  { n: "A calculator app", q: "Microphone and contacts", v: "Deny", cls: "bad", kind: "deny", to: -1, why: "A calculator needs neither" },
+  { n: "A Quran app", q: "Location", v: "While using", cls: "warn", kind: "while", to: 3, why: "Reasonable if it shows prayer times for your city" },
+  { n: "JazzCash", q: "Read your SMS", v: "Allow (official app only)", cls: "good", kind: "allow", to: 4, why: "Fills in the one-time code; from an unknown app, the same request is a scam" },
+  { n: "A photo editor", q: "All photos and videos", v: "Selected photos only", cls: "warn", kind: "while", to: 5, why: "Modern phones let you share just the photos you choose" }
+];
+const P4LOCK = ["Camera", "Microphone", "Contacts", "Location", "SMS", "Photos and videos"];
+
+// Practice: permission check.
+S.p4 = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -400, 1900, 900);
+  const G = buildGate(W, P4LOCK, P4, { ask: "Allow, while using, or deny?", huge: true });
+  G.set(-1, false);
+  W.cam({ x: 700, y: 60, s: .54, rz: 4, px: 330, py: 90 }, true);
+  const rows = [["Daraz", "Camera"], ["A calculator app", "Microphone and contacts"], ["A Quran app", "Location"], ["JazzCash", "Read your SMS"], ["A photo-editing app", "All photos and videos"]];
+  el(root, "ov card", `<h4 style="font-size:20px">For each request, decide: Allow, Allow only while using the app, or Deny. Give a one-line reason.</h4>
+    <table class="ptab" style="font-size:17px"><tr><th>App</th><th>Asks for</th><th>Your decision</th><th>Why</th></tr>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><div class="blank"></div></td><td><div class="blank"></div></td></tr>`).join("")}</table>`).style.cssText = "left:64px;top:122px;width:560px;padding:14px 16px;";
+  el(root, "timebar", "Time: 8 minutes. Pairs. Then check the real permissions of three apps on your own phone.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: it depends on the job.
+S.s4 = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -400, 1900, 900);
+  const G = buildGate(W, P4LOCK, P4, { phone: 30, idle: "Does the app need it to do its job?" });
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const tab = el(root, "ov card hide", `<table class="ptab"><tr><th>App</th><th>Asks for</th><th>Decision</th><th>Why</th></tr>${P4.map((a) => `<tr><td>${a.n}</td><td>${a.q}</td><td class="${a.kind}">${a.v}</td><td>${a.why}</td></tr>`).join("")}</table>`);
+  tab.style.cssText = "left:64px;top:124px;width:1152px;padding:12px 18px;";
+  return { n: 6, W, go(step, fwd) {
+    W.clear();
+    G.set(step, fwd); W.cam(G.cam());
+    W.show(veil, step === 5); W.show(tab, step === 5);
+    if (step === 5) return { cap: `The same permission can be fine or dangerous. It depends on who is asking, and whether the app needs it to do its job.`, ck: "good" };
+    const a = P4[step];
+    return { cap: `${a.n} asks for: ${a.q}. Decision: ${a.v}. ${a.why}.`, ck: a.cls };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 2 · Lecture 2",
+  foot: "Applications of ICT · Week 2 · Lecture 2",
+  slides: [
+    { type: "cover", scene: "cover", k: "WEEK 2 · LECTURE 2", t: "The operating system", sub: "The manager that runs everything else", badge: "Applications of ICT · BS Computer Science · Semester 1",
+      notes: `Aim: students can explain what an operating system does, tell system software from apps, judge whether an app's permission request is reasonable, and explain why updates matter.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
+    { scene: "hotel", k: "WEEK 2 · LECTURE 2", t: "The hotel manager",
+      notes: `The operating system is like a hotel manager: guests (apps) never touch the building's wiring directly; they ask the manager.\n\nAsk the class which operating systems they use. Most will say Android and Windows. Some will not realise their phone has one at all.\n\nIn the 3D scene the guests become apps on the second step. The small dark chip that hops from guest to guest is the one processor being shared. On the hardware step, follow the orange request: it goes to the manager first, and only then to the camera.` },
+    { scene: "ways", k: "WEEK 2 · LECTURE 2", t: "Three ways to run software",
+      notes: `The third column is where most software is going: Google Docs, Gmail and many university portals are web apps. Nothing to install, nothing to update, works on any device with a browser.\n\nThis is a preview of Weeks 5, 6 and 13 (web, mobile apps, cloud).\n\nPoint at where the software sits on each platform: under the device, on the device, or far away on a server at the other end of a cable.` },
+    { scene: "perm", k: "WEEK 2 · LECTURE 2", t: "Permissions: what is an app allowed to do?",
+      notes: `Permissions are how the operating system protects you, but only if you read them.\n\nThe last row is a real scam pattern: an app that can read your SMS can read the one-time codes your bank sends. Those codes are exactly what a scammer needs.\n\nShow students where permissions live on their own phone: Settings, Apps, choose an app, Permissions.\n\nBefore each click, ask the class to vote: should the gate open? The phone on the left shows the same question the way their own phone asks it.` },
+    { scene: "upd", k: "WEEK 2 · LECTURE 2", t: "Updates and where apps come from",
+      notes: `Many students ignore updates because they fear their phone will slow down or their data will be used up. Explain what an update usually contains: fixes for security holes that attackers already know about.\n\nAPK files from WhatsApp groups and websites are a common way malware reaches phones in Pakistan. 'Free premium' versions of paid apps are the usual bait.\n\nThe last step lists all six DO and DON'T items together.` },
+    { type: "practice", scene: "p4", k: "PRACTICE", t: "Problem 4 · Permission check",
+      notes: `Students will want to answer from instinct. Insist on the 'why' column: the reasoning is what they are learning.\n\nThe Quran app asking for location is the interesting one: it is reasonable if the app shows prayer times for your city. Most groups will mark it suspicious at first.` },
+    { type: "solution", scene: "s4", k: "SOLUTION", t: "Problem 4 · It depends on the job",
+      notes: `There is room for argument on some rows, and that is the point. What matters is that the reason connects the permission to the app's job.\n\nThe JazzCash row is subtle: a real payment app may read SMS to fill in the one-time code automatically. That is exactly why the same permission in an unknown app is so dangerous. Who is asking matters as much as what they ask for.\n\nA raised amber bar means allowed only while using the app, or only the photos you select. The last step shows the whole table.` }
+  ]
+});
+})();
+</script>
+</body>
+</html>

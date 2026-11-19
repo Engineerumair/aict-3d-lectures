@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 5 · Lecture 1 · How websites are built (3D)</title>
+<!--
+  AICT · Week 5 · Lecture 1 · How websites are built (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Drag any 3D scene with the mouse to look at it from another side.
+  Built from src/w5l1.js by src/build.py. Edit the source, not this file.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  const notesEl = document.getElementById("notes");
+  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    const h = full ? window.innerHeight : w * 720 / 1280;
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 5 · Lecture 1 · How websites are built (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, shade, COL, tagsHTML, T, css } = window.AICT;
+
+// One colour per language, used on every slide of this lecture.
+const HC = "#4B2E83", CC = "#1976D2", JC = "#C9761F";
+
+css(`
+.strip { transition: opacity 500ms; }
+.strip.hide, .hide .strip, .hide .plate { opacity: 0; }
+.strip.wire { background: #8E88A6; }
+.strip.wire.on { background: repeating-linear-gradient(90deg, #C9761F 0 16px, #FFD27A 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.pt .f { transition: opacity 500ms, filter 500ms, background-color 900ms; }
+.say.lg { width: 300px; font-size: 20px; }
+.say.fb { width: 330px; font-size: 23px; line-height: 1.25; }
+.say.fb b.k { font-size: 22px; }
+.say b.k { display: block; font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cd { position: absolute; inset: 0; background: #1B1630; color: #F1EEFB; font: 700 20px/30px "Courier New", Courier, monospace; padding: 12px 10px; text-align: left; white-space: pre; }
+.cd .ln { display: block; padding: 0 8px; border-radius: 6px; opacity: .45; transition: opacity 400ms, background-color 400ms; }
+.cd .ln.lit { opacity: 1; }
+.cd .ln.on { opacity: 1; background-color: #5A45A6; }
+.cd .hd { display: block; font: 700 14px/24px Calibri, "Segoe UI", sans-serif; letter-spacing: .14em; padding: 0 8px; margin-top: 6px; transition: opacity 400ms; }
+.cd.seq .ln, .cd.seq .hd { opacity: 0; }
+.cd.seq .ln.lit, .cd.seq .ln.on, .cd.seq .hd.lit { opacity: 1; }
+.cd .sp, .cd .nl { border-radius: 4px; transition: background-color 400ms; }
+.cd.mark .sp, .cd.mark .nl { background-color: #C9761F; }
+.bw { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; text-align: left; }
+.bw .bar { flex: none; height: 34px; background: #D9D3EA; display: flex; align-items: flex-end; gap: 6px; padding: 0 10px; }
+.bw .bar i { width: 11px; height: 11px; border-radius: 50%; background: #A9A1C4; margin-bottom: 11px; }
+.bw .bar span { margin-left: 8px; background: #fff; border-radius: 8px 8px 0 0; padding: 4px 14px 2px; font: 700 15px Calibri, "Segoe UI", sans-serif; color: #221A38; }
+.bw .pg { flex: 1; padding: 8px; font: 16px "Times New Roman", Times, serif; color: #000; background: #fff; overflow: hidden; }
+.pg.rv > *, .pg.rv li { opacity: 0; transition: opacity 500ms; }
+.pg.rv .v { opacity: 1; }
+.pg .fl { animation: w5flash 1600ms ease-out; }
+@keyframes w5flash { 0%, 40% { box-shadow: 0 0 0 5px #FFD27A; background-color: #FFF1C9; } 100% { box-shadow: 0 0 0 5px rgb(255 210 122 / 0); } }
+.pg.orange button { color: orange; }
+.pg button.press { box-shadow: 0 0 0 4px #FFD27A; }
+.pg .qm { font: 700 64px Cambria, Georgia, serif; color: #C9761F; text-align: center; }
+.glow { width: 130px; height: 130px; margin-bottom: -52px; border-radius: 50%; background: radial-gradient(rgb(255 214 80 / .85), rgb(255 214 80 / 0) 68%); }
+.cur { display: block; width: 34px; height: 34px; margin: 0 0 -30px 30px; }
+.rowt { left: 430px; top: 120px; width: 420px; text-align: center; background: var(--vio-d); color: #fff; font: 700 23px var(--f-body); padding: 7px 0; border-radius: 999px; box-shadow: 0 4px 12px rgb(40 20 90 / .25); }
+.dz { flex: 1; display: flex; flex-direction: column; gap: 7px; font: 700 15px var(--f-body); }
+.dz .dzh { background: #F57224; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 17px; }
+.dz .dzs { background: #fff; border: 2px solid #B9B3CF; border-radius: 6px; padding: 3px 8px; color: #6B6680; }
+.dz .dzp { flex: 1; border-radius: 6px; background: linear-gradient(135deg, #8E78CC, #C9761F); display: flex; align-items: center; justify-content: center; color: #fff; }
+.dz .dzb { background: #F57224; color: #fff; border-radius: 6px; padding: 5px 8px; text-align: center; }
+.dz .dzl { color: #221A38; margin-top: auto; }
+.dz .sp { flex: 1; }
+.shelf { position: absolute; inset: 8px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px 6px; }
+.shelf i { background: #E9D2A8; border-radius: 3px; border-bottom: 5px solid #7A5632; }
+.num { display: inline-flex; flex: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #221A38; align-items: center; justify-content: center; font: 800 18px var(--f-body); margin-right: 10px; }
+.card .cdx { background: #1B1630; color: #F1EEFB; font: 700 18px/25px "Courier New", Courier, monospace; border-radius: 8px; padding: 9px 14px; margin: 2px 0 8px; white-space: pre; }
+.card.tight { font-size: 19px; line-height: 1.34; padding: 16px 22px; }
+.card.tight li { margin: 3px 0; }
+.card.tight .lbl { font-size: 15px; color: var(--amber); margin: 8px 0 3px; }
+.card.tight .lbl:first-child { margin-top: 0; }
+.cvd { position: absolute; left: 86px; bottom: 0; width: 56px; height: 86px; background: #AC3B2A; border-radius: 6px 6px 0 0; }
+.cvw { position: absolute; top: 26px; width: 44px; height: 44px; background: #BFE3FF; border: 5px solid #fff; border-radius: 4px; }
+`);
+
+const paint = (b, c) => { const f = b.children; f[0].style.backgroundColor = shade(c, .25); f[1].style.backgroundColor = c; f[2].style.backgroundColor = shade(c, -.3); f[3].style.backgroundColor = shade(c, -.2); f[4].style.backgroundColor = shade(c, -.12); };
+const bbPut = (e, x, y, z) => e.style.setProperty("--p", `translate3d(${x}px,${y}px,${z}px)`);
+const codeHTML = (lines) => lines.map((l) => l.hd ? `<span class="hd" style="color:${l.c}">${l.hd}</span>` : `<span class="ln">${l.raw || esc(l)}</span>`).join("");
+// A dark code panel standing on the ground. p.ln = its code lines.
+function codePanel(W, x, y, lines, o) {
+  W.box({ x, y, w: o.w + 24, d: 56, h: 14, c: "#CFC4EC" });
+  const p = W.box({ x, y, z: 14, w: o.w, d: 14, h: o.h, c: "#3B3163", cf: "#1B1630", front: `<div class="cd${o.cls ? " " + o.cls : ""}"${o.fs ? ` style="font-size:${o.fs}px;line-height:${Math.round(o.fs * 1.5)}px"` : ""}>${codeHTML(lines)}</div>` });
+  p.cd = p.front.firstChild; p.ln = Array.from(p.front.querySelectorAll(".ln")); p.hd = Array.from(p.front.querySelectorAll(".hd"));
+  return p;
+}
+// A browser window standing on the ground. p.pg = the page inside it (real HTML goes there).
+function browser(W, x, y, o) {
+  W.box({ x, y, w: o.w + 24, d: 56, h: 14, c: "#CFC4EC" });
+  const p = W.box({ x, y, z: 14, w: o.w, d: 14, h: o.h, c: "#B9B3CF", cf: "#FFFFFF", front: `<div class="bw"><div class="bar"><i></i><i></i><i></i><span>${o.tab || "page.html"}</span></div><div class="pg" style="zoom:${o.zoom || 1.3}"></div></div>` });
+  p.pg = p.front.querySelector(".pg");
+  return p;
+}
+const light = (p, on, lit) => p.ln.forEach((e, i) => { e.classList.toggle("on", on.includes(i)); e.classList.toggle("lit", lit === true || lit.includes(i)); });
+
+// Cover: a block house that turns slowly, with the three languages around it.
+S.w5cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  W.box({ y: -30, w: 230, d: 170, h: 130, c: "#F4DDB0", front: `<div class="cvd"></div><div class="cvw" style="left:20px"></div><div class="cvw" style="right:20px"></div>` }, g);
+  [[262, 202], [206, 150], [150, 98], [94, 46]].forEach((r, i) => W.box({ y: -30, z: 130 + i * 18, w: r[0], d: r[1], h: 18, c: "#AC3B2A" }, g));
+  [["HTML", HC, 162], ["CSS", CC, 90], ["JS", JC, 18]].forEach((a) => { const r = a[2] * Math.PI / 180; W.box({ x: Math.cos(r) * 215, y: Math.sin(r) * 215, w: 78, d: 60, h: 56, c: a[1], top: `<div class="ftxt" style="font-size:21px">${a[0]}</div>`, front: `<div class="ftxt" style="font-size:21px">${a[0]}</div>` }, g); });
+  W.cam({ rx: 60, rz: 0, s: 1, py: 150 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Three languages, one house: structure rises, then paint and furniture, then the wiring.
+S.house = (root) => {
+  const W = World(root, VP);
+  W.ground(-700, -340, 1560, 700);
+  const GREY = "#B9B3CF", CREAM = "#F4DDB0";
+  const H = W.grp(-230, 0, 0);
+  W.plate(0, 0, 440, 320, "city", "", H);
+  const floor = W.box({ w: 380, d: 260, h: 8, c: "#CFCADD", cls: "pt" }, H);
+  const wall = (o) => W.box(Object.assign({ z: 8, h: 110, c: GREY, cls: "pt hide", g: .001 }, o), H);
+  const walls = [
+    wall({ x: 0, y: -124, w: 380, d: 12 }),
+    wall({ x: -184, y: 0, w: 12, d: 236 }),
+    wall({ x: 184, y: 6, w: 12, d: 248 }),
+    wall({ x: 30, y: -34, w: 10, d: 168 }),
+    wall({ x: -170, y: 124, w: 40, d: 12 }),
+    wall({ x: -70, y: 124, w: 60, d: 12 })
+  ];
+  const hinge = W.grp(-150, 124, 8, "", H);
+  const door = W.box({ x: 25, y: 0, w: 50, d: 8, h: 96, c: "#8E88A6", cls: "pt hide", g: .001 }, hinge);
+  // furniture: [x, y, z, w, d, h, colour]
+  const F = W.grp(0, 0, 0, "hide", H);
+  const furn = [
+    [-95, 20, 8, 130, 90, 3, "#AC3B2A"], [-95, 20, 11, 54, 38, 22, "#B98A5A"],
+    [-100, -78, 8, 116, 46, 26, "#1976D2"], [-100, -106, 8, 116, 12, 54, "#1976D2"],
+    [108, 40, 8, 104, 136, 22, "#6E52B5"], [108, -8, 30, 76, 28, 10, "#FFFFFF"],
+    [62, -96, 8, 6, 6, 72, "#6B6680"]
+  ].map((a) => { const b = W.box({ x: a[0], y: a[1], z: a[2], w: a[3], d: a[4], h: a[5], c: a[6], cls: "nt" }, F); b._home = a; return b; });
+  const lamp = W.box({ x: 62, y: -96, z: 80, w: 32, d: 32, h: 26, c: "#D9D4E6", cls: "pt" }, F);
+  const glow = W.bb({ x: 62, y: -96, z: 92, cls: "hide", html: `<div class="glow"></div>` }, H);
+  const sw = W.box({ x: -70, y: 134, z: 62, w: 18, d: 7, h: 26, c: "#EDEAF5", cls: "pt hide" }, H);
+  const wires = [[-70, 108, 62, 108], [62, 108, 62, -86], [-70, 108, -104, 108]].map((s) => W.strip(s[0], s[1], s[2], s[3], { w: 9, cls: "wire hide", z: 10, parent: H }));
+  const card = (c, n, a, b) => `<span class="say lg" style="border-color:${c}"><b class="k" style="color:${c}">${n}</b>${a}<i>${b}</i></span>`;
+  const says = [
+    W.bb({ x: 0, y: -130, z: 122, cls: "hide", html: card(HC, "HTML", "The structure", "Walls and rooms") }, H),
+    W.bb({ x: 0, y: -130, z: 122, cls: "hide", html: card(CC, "CSS", "The style", "Paint and furniture") }, H),
+    W.bb({ x: 0, y: -130, z: 122, cls: "hide", html: card(JC, "JavaScript", "The behaviour", "Wiring and switches") }, H)
+  ];
+  const chip = (c, t) => `<span class="lab" style="border-color:${c};color:${c};margin:0 4px">${t}</span>`;
+  const all = W.bb({ x: 0, y: -130, z: 150, cls: "hide", html: chip(HC, "HTML: structure") + chip(CC, "CSS: style") + chip(JC, "JavaScript: behaviour") }, H);
+
+  // the same three stages on a real page
+  const br = browser(W, 250, -40, { w: 300, h: 250, zoom: 1.7 });
+  br.pg.classList.add("rv");
+  br.pg.innerHTML = "<h1>Daraz</h1>\n<button>Buy</button>";
+  const h1 = br.pg.querySelector("h1"), button = br.pg.querySelector("button");
+  const cp = codePanel(W, 590, -40, [{ hd: "HTML", c: "#C9BEF5" }, "<h1>Daraz</h1>", "<button>Buy</button>", { hd: "CSS", c: "#8CC8FF" }, "button {", "  color: orange;", "}", { hd: "JAVASCRIPT", c: "#FFC987" }, "button.onclick =", "  addToCart;"], { w: 290, h: 330, cls: "seq" });
+  const cart = W.grp(250, 100, 0);
+  W.box({ w: 92, d: 56, h: 30, c: "#6B6680", front: `<div class="ftxt" style="font-size:19px">Cart</div>` }, cart);
+  const cartLab = W.bb({ x: 78, y: 0, z: 34, html: "" }, cart);
+  const pc = W.box({ x: 250, y: 100, z: 30, w: 44, d: 34, h: 30, c: JC, cls: "nt hide" });
+  const cur = W.bb({ x: 340, y: -28, z: 24, cls: "hide", html: `<svg class="cur" viewBox="0 0 24 24"><path d="M3 2l15 11-7 1.2 4.2 7.2-3 1.6-4-7.4L3 20z" fill="#fff" stroke="#221A38" stroke-width="1.6" stroke-linejoin="round"/></svg>` });
+  function addToCart() {
+    W.show(pc, true); W.put(pc, 150, -26, 60); W.fly(pc, [[200, 40, 130], [250, 100, 30]], 900, true, 0);
+    cartLab.in.innerHTML = `<span class="lab good">1 item</span>`;
+  }
+  const caps = [
+    `A web page is built like a house. Three languages do the work, and each one has its own job.`,
+    `HTML is the structure: the walls and rooms.`,
+    `On a page, HTML is what is there: headings, paragraphs, pictures, buttons.`,
+    `CSS is the style: the paint and furniture.`,
+    `On a page, CSS is how it looks: colours, fonts, sizes, layout on a phone.`,
+    `JavaScript is the behaviour: the wiring and switches.`,
+    `On a page, JavaScript is what happens when you click, type or scroll.`,
+    `You will not be asked to write these. You will be asked which one is responsible when something goes wrong.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    const built = step >= 1, styled = step >= 3, wired = step >= 5;
+    walls.forEach((b) => { W.show(b, built); W.grow(b, built ? 1 : .001); paint(b, styled ? CREAM : GREY); });
+    W.show(door, built); W.grow(door, built ? 1 : .001); paint(door, styled ? "#AC3B2A" : "#8E88A6");
+    paint(floor, styled ? "#D2A679" : "#CFCADD");
+    W.show(F, styled);
+    furn.forEach((b, i) => { const a = b._home; if (step === 3 && fwd) { W.put(b, a[0], a[1], a[2] + 190); W.fly(b, [[a[0], a[1], a[2]]], 800, true, 200 + i * 130); } else W.put(b, a[0], a[1], a[2]); });
+    W.show(sw, wired); wires.forEach((s) => { W.show(s, wired); s.classList.toggle("on", wired); });
+    const power = (on) => { paint(sw, on ? JC : "#EDEAF5"); paint(lamp, on ? "#FFD23F" : "#D9D4E6"); W.show(glow, on); };
+    const swing = (on) => { hinge.style.transform = `translate3d(-150px,124px,8px) rotateZ(${on ? 74 : 0}deg)`; };
+    if (step === 5 && fwd) { power(false); swing(false); W.later(() => power(true), 1500); W.later(() => swing(true), 2300); }
+    else { power(wired); swing(wired); }
+    says.forEach((s, i) => W.show(s, step === i * 2 + 1));
+    W.show(all, step === 7);
+
+    h1.classList.toggle("v", step >= 2); button.classList.toggle("v", step >= 2);
+    br.pg.classList.toggle("orange", step >= 4);
+    button.onclick = step >= 6 ? addToCart : null;
+    button.classList.remove("press");
+    cp.hd.forEach((e, i) => e.classList.toggle("lit", step >= i * 2 + 2));
+    light(cp, step === 2 ? [0, 1] : step === 4 ? [2, 3, 4] : step === 6 ? [5, 6] : [], [0, 1].concat(step >= 4 ? [2, 3, 4] : [], step >= 6 ? [5, 6] : []).filter(() => step >= 2));
+    W.show(cart, step >= 6); W.show(pc, step >= 7 || (step === 6 && !fwd)); W.put(pc, 250, 100, 30);
+    cartLab.in.innerHTML = step >= 7 || (step === 6 && !fwd) ? `<span class="lab good">1 item</span>` : `<span class="lab">Empty</span>`;
+    W.show(cur, step === 6); bbPut(cur, 340, -28, 24);
+    if (step === 6 && fwd) {
+      W.later(() => bbPut(cur, 146, -28, 46), 700);
+      W.later(() => { button.classList.add("press"); button.click(); }, 2300);
+      W.later(() => button.classList.remove("press"), 2900);
+    } else if (step === 6) bbPut(cur, 146, -28, 46);
+
+    if (step === 0 || step === 7) W.cam({ x: 150, y: 0, s: .92, rz: 10, py: 110 });
+    else if (step % 2) W.cam({ x: -230, y: 0, s: 1.14, rx: 50, rz: 18, py: 112 });
+    else W.cam({ x: 425, y: 10, s: 1.18, rz: 8, py: 150 });
+    return { cap: caps[step], ck: step === 7 ? "good" : "" };
+  } };
+};
+
+// A tiny web page: each line of HTML lights up as its piece appears in the browser.
+S.tiny = (root) => {
+  const W = World(root, VP);
+  W.ground(-720, -300, 1440, 600);
+  const LINES = ["<h1>Bright Future Academy</h1>", "<p>Tuition for classes 9 to 12, Quetta.</p>", "<ul>", "  <li>Physics</li>", "  <li>Chemistry</li>", "  <li>Mathematics</li>", "</ul>", "<button>Call us</button>"];
+  const cp = codePanel(W, -270, 0, LINES, { w: 570, h: 266 });
+  const br = browser(W, 300, 0, { w: 460, h: 322, zoom: 1.3 });
+  br.pg.classList.add("rv");
+  br.pg.innerHTML = LINES.join("\n");
+  const q = (s) => Array.from(br.pg.querySelectorAll(s));
+  const parts = [q("h1"), q("p"), q("ul"), [q("li")[0]], [q("li")[1]], [q("li")[2]], q("button")];
+  W.bb({ x: -270, y: 0, z: 292, html: `<span class="lab big">THE HTML</span>` });
+  W.bb({ x: 300, y: 0, z: 348, html: `<span class="lab big">WHAT THE BROWSER SHOWS</span>` });
+  const toks = [0, 1, 2].map(() => W.box({ x: -40, y: 14, z: 100, w: 44, d: 10, h: 24, c: "#FFD27A", cls: "nt hide" }));
+  const lineZ = (i) => 14 + 266 - 12 - 30 * i - 27, PZ = [240, 176, 130, 130, 107, 83, 38];
+  const reveal = (k, flash) => parts[k].forEach((e) => { e.classList.add("v"); e.classList.toggle("fl", !!flash); });
+  // a token leaves code line `li`, lands on the page, and page part `k` appears
+  function shoot(t, li, k, delay) {
+    const tok = toks[t], z0 = lineZ(li);
+    W.later(() => { W.show(tok, true); W.put(tok, -20, 14, z0); W.fly(tok, [[60, 40, (z0 + PZ[k]) / 2 + 30], [150, 14, PZ[k]]], 800, true, 0); }, delay);
+    W.later(() => { W.show(tok, false); reveal(k, true); }, delay + 850);
+  }
+  const caps = [
+    `Eight lines of HTML. Read them aloud, then watch what the browser shows for each one.`,
+    `Tags come in pairs: <h1> opens a heading, </h1> closes it. Everything between them is the heading.`,
+    `The same pair again: <p> opens a paragraph, </p> closes it.`,
+    `<ul> opens a list and </ul> closes it. Each <li> pair inside is one item.`,
+    `<button> and </button>: a button that says Call us. Click it and nothing happens yet.`,
+    `Plain and correct, but no colours and no layout. That is HTML alone. The look comes from CSS, the button's behaviour from JavaScript.`
+  ];
+  const upto = [0, 1, 2, 6, 7, 7], lines = [[], [0], [1], [2, 3, 4, 5, 6], [7], []];
+  return { n: 6, W, go(step, fwd) {
+    W.clear();
+    toks.forEach((t) => W.show(t, false));
+    const done = upto[step];   // page parts 0..done-1 are already there
+    parts.forEach((p, k) => p.forEach((e) => { e.classList.toggle("v", k < (fwd && step >= 1 && step <= 4 ? upto[step - 1] : done)); e.classList.remove("fl"); }));
+    light(cp, lines[step], step === 0 || step === 5 ? true : Array.from({ length: 8 }, (_, i) => i).filter((i) => i <= Math.max.apply(null, lines[step])));
+    if (fwd && step === 1) shoot(0, 0, 0, 500);
+    if (fwd && step === 2) shoot(0, 1, 1, 500);
+    if (fwd && step === 3) { reveal(2); shoot(0, 3, 3, 500); shoot(1, 4, 4, 1400); shoot(2, 5, 5, 2300); }
+    if (fwd && step === 4) shoot(0, 7, 6, 500);
+    W.cam(step === 5 ? { x: 20, y: 0, s: .92, rx: 62, rz: 3, py: 140 } : { x: 20, y: 0, s: 1, rx: 62, rz: 3, py: 150 });
+    return { cap: caps[step], ck: step === 5 ? "good" : "" };
+  } };
+};
+
+// Front end and back end: the dining hall you see, and everything behind the wall.
+S.sides = (root) => {
+  const W = World(root, VP);
+  W.ground(-700, -340, 1400, 700);
+  const pF = W.plate(-310, 0, 540, 440, "zone", "");
+  const pB = W.plate(310, 0, 540, 440, "zone", "");
+  const WC = "#8E78CC";
+  W.box({ x: 0, y: -105, w: 16, d: 230, h: 120, c: WC });
+  W.box({ x: 0, y: 160, w: 16, d: 120, h: 120, c: WC });
+  W.box({ x: 0, y: 55, z: 96, w: 16, d: 90, h: 24, c: WC });
+  W.box({ x: 0, y: 55, w: 36, d: 90, h: 42, c: "#B98A5A" });
+
+  // the restaurant
+  const RG = W.grp(0, 0, 0);
+  const WOOD = "#B98A5A";
+  W.box({ x: -300, y: -70, w: 100, d: 70, h: 38, c: WOOD }, RG);
+  W.box({ x: -470, y: 110, w: 100, d: 70, h: 38, c: WOOD }, RG);
+  W.person(-545, 110, "#1B7F5A", "", RG);
+  W.person(-120, 60, "#241C3B", "Waiter", RG);
+  W.bb({ x: -300, y: -210, z: 20, html: `<span class="lab big">Dining hall</span>` }, RG);
+  W.box({ x: 170, y: -140, w: 120, d: 60, h: 50, c: "#3B3163" }, RG);
+  W.box({ x: 150, y: -140, z: 50, w: 36, d: 36, h: 24, c: "#8E88A6" }, RG);
+  W.person(170, -70, "#AC3B2A", "", RG);
+  W.bb({ x: 170, y: -180, z: 96, html: `<span class="lab big">Kitchen</span>` }, RG);
+  W.box({ x: 440, y: -150, w: 160, d: 50, h: 116, c: WOOD, front: `<div class="shelf">${"<i></i>".repeat(12)}</div>` }, RG);
+  W.bb({ x: 440, y: -180, z: 136, html: `<span class="lab big">Store room</span>` }, RG);
+  W.box({ x: 420, y: 130, w: 120, d: 60, h: 40, c: WOOD }, RG);
+  W.box({ x: 400, y: 130, z: 40, w: 46, d: 34, h: 8, c: "#1B7F5A" }, RG);
+  W.person(420, 70, "#6E52B5", "", RG);
+  W.bb({ x: 420, y: 60, z: 104, html: `<span class="lab big">Accounts</span>` }, RG);
+  const slip = W.box({ x: -300, y: -70, z: 40, w: 30, d: 22, h: 4, c: "#FFFFFF", cls: "nt hide" }, RG);
+  const food = W.box({ x: -300, y: -70, z: 40, w: 34, d: 34, h: 10, c: "#C9761F", cls: "nt hide" }, RG);
+  const you = W.person(-390, -70, "#4B2E83", "You");
+
+  // the website
+  const ph = W.phone(-180, 20, { w: 150, h: 230, d: 16 });
+  const srv = W.servers(290, -90, "");
+  const boss = W.person(330, 150, "#241C3B", "The company");
+  const sightA = W.strip(-342, 140, -256, 44, { w: 8, cls: "on hide" });
+  const sightB = W.strip(-340, 158, -12, 170, { w: 8, cls: "hide" });
+  const stop = W.bb({ x: -90, y: 175, z: 60, cls: "hide", html: `<span class="lab bad">✗ The wall</span>` });
+  const sightC = W.strip(328, 132, 300, -30, { w: 8, cls: "on hide" });
+  const fStack = W.db(-490, -110, ["JavaScript", "CSS", "HTML"], { w: 150, d: 90, fs: 20 });
+  [JC, CC, HC].forEach((c, i) => paint(fStack.slabs[i], c));
+  const bStack = W.db(130, 120, ["C#", "Java", "Python"], { w: 120, d: 90, c: "#6E52B5", fs: 20 });
+  const dbase = W.db(475, 20, ["", "", "", ""], { w: 180, d: 80, fs: 19 });
+  const dbLab = W.bb({ x: 0, y: 0, z: 142, html: `<span class="lab warn">a database</span>` }, dbase);
+  const DBT = ["payments", "orders", "prices", "Stock levels"];
+  const pk = W.box({ x: -180, y: 20, z: 232, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  W.bb({ x: 18, y: 13, z: 30, html: `<span class="pk">password</span>` }, pk);
+  const chkF = W.bb({ x: -70, y: 70, z: 130, cls: "hide", html: `<span class="lab warn">Not empty? ✓</span>` });
+  const chkB = W.bb({ x: 180, y: -20, z: 70, cls: "hide", html: `<span class="lab good">Correct? ✓ Checked here</span>` });
+  const sayF = W.bb({ x: -505, y: -225, z: 60, cls: "hide", html: "" });
+  const sayB = W.bb({ x: 390, y: -225, z: 60, cls: "hide", html: "" });
+  const row = el(root, "ov rowt hide", "");
+  const ROWS = [null, null,
+    ["Where it runs", "In your browser or app", "On the company's servers"],
+    ["Who sees it", "You", "Only the company"],
+    ["Made with", "HTML, CSS, JavaScript", "Languages such as Python, Java, C#, plus a database"],
+    ["On Daraz", "The product photos, the cart button, the search box", "Stock levels, prices, orders, payments"],
+    ["Checks your password?", "Can check it is not empty", "Must check it is correct: never trust the front end alone"],
+    null];
+  const scrHome = `<div class="dz"><div class="dzh">Daraz</div><div class="dzs">🔍 Search</div><div class="dzp">Product photo</div><div class="dzb">🛒 Cart</div></div>`;
+  const scrLogin = `<div class="dz"><div class="dzh">Daraz</div><div class="sp"></div><div class="dzl">Password</div><div class="dzs">••••••</div><div class="dzb">Log in</div><div class="sp"></div></div>`;
+  const scrApp = `<div class="dz"><div class="dzh" style="background:#4B2E83">Browser or app</div><div class="dzp"></div></div>`;
+  const caps = [
+    `A restaurant has two sides: the dining hall you see, and the kitchen, store room and accounts you never see.`,
+    `Your order crosses the wall and the food comes back. A website has the same two sides: the front end and the back end.`,
+    `Where it runs. Front end: in your browser or app. Back end: on the company's servers.`,
+    `Who sees it. Front end: you. Back end: only the company.`,
+    `Made with. Front end: HTML, CSS, JavaScript. Back end: languages such as Python, Java, C#, plus a database.`,
+    `On Daraz. Front end: the product photos, the cart button, the search box. Back end: stock levels, prices, orders, payments.`,
+    `Checks your password? The front end can check it is not empty. The back end must check it is correct: never trust the front end alone.`,
+    `Front end: the dining hall you see. Back end: the kitchen, store room and accounts you never see.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    const rest = step <= 1 || step === 7, web = step >= 2 && step <= 6;
+    pF.innerHTML = step === 0 ? "" : "Front end"; pB.innerHTML = step === 0 ? "" : "Back end";
+    W.show(RG, rest);
+    W.moveGrp(you, rest ? -390 : -360, rest ? -70 : 150, 0);
+    W.show(slip, false); W.show(food, step === 1 && !fwd || step === 7); W.put(food, -300, -70, 40);
+    if (step === 1 && fwd) {
+      W.show(slip, true); W.put(slip, -300, -70, 40);
+      W.fly(slip, [[-120, 40, 70], [0, 55, 60], [150, -110, 80]], 2200, true, 500);
+      W.later(() => { W.show(slip, false); W.show(food, true); W.put(food, 150, -110, 80); W.fly(food, [[0, 55, 60], [-120, 40, 70], [-300, -70, 40]], 2200, true, 300); }, 3000);
+    }
+    W.show(ph, web); W.show(srv, web);
+    ph.scr.innerHTML = step === 5 ? scrHome : step === 6 ? scrLogin : scrApp;
+    W.show(boss, step >= 3 && web);
+    [sightA, sightB, sightC, stop].forEach((e) => W.show(e, step === 3));
+    W.show(fStack, step >= 4 && web); W.show(bStack, step >= 4 && web); W.show(dbase, step >= 4 && web);
+    dbase.slabs.forEach((s, i) => { s.front.firstChild.textContent = step >= 5 ? DBT[i] : ""; });
+    W.show(dbLab, step === 4);
+    const r = ROWS[step];
+    W.show(row, !!r); W.show(sayF, !!r); W.show(sayB, !!r);
+    if (r) {
+      row.textContent = r[0];
+      sayF.in.innerHTML = `<span class="say fb"><b class="k">Front end</b>${r[1]}</span>`;
+      sayB.in.innerHTML = `<span class="say fb${step === 6 ? " good" : ""}"><b class="k">Back end</b>${r[2]}</span>`;
+    }
+    W.show(pk, false); W.show(chkF, step === 6 && !fwd); W.show(chkB, step === 6 && !fwd);
+    if (step === 6 && fwd) {
+      W.later(() => W.show(chkF, true), 900);
+      W.later(() => { W.show(pk, true); W.put(pk, -180, 20, 232); W.fly(pk, [[-60, 50, 150], [0, 55, 52], [120, 0, 120], [290, -90, 140]], 2400, true, 0); }, 2000);
+      W.later(() => { W.show(pk, false); W.show(chkB, true); }, 4500);
+    }
+    W.cam({ x: 0, y: 0, s: .88, rz: 6, py: 60 });
+    return { cap: caps[step], ck: step === 7 ? "good" : step === 6 ? "warn" : "" };
+  } };
+};
+
+// Practice: six jobs waiting for a language, and a page waiting for a sketch.
+const JOBS = [["Add a product photo", 0], ["Make headings dark red", 1], [`Show "Item added" on click`, 2], ["Fit a small phone screen", 1], ["Add a Contact Us heading", 0], ["Check the phone number as it is typed", 2]];
+const LANGS = [["HTML", "structure", HC], ["CSS", "style", CC], ["JavaScript", "behaviour", JC]];
+const MENU = ["<h1>Menu</h1>", "<p>Chai      Rs 80</p>", "<p>Paratha", "Rs 120</p>"];
+S.p9 = (root) => {
+  const W = World(root, VP);
+  W.ground(-420, -420, 840, 760);
+  LANGS.forEach((l, i) => W.box({ x: (i - 1) * 215, y: -40, w: 190, d: 110, h: 54, c: l[2], front: `<div class="ftxt" style="font-size:25px">${l[0]}</div>` }));
+  JOBS.forEach((j, i) => W.box({ x: -262 + i * 105, y: 170, w: 74, d: 74, h: 74, c: "#C9761F", front: `<div class="ftxt q">?</div>`, top: `<div class="ftxt" style="font-size:30px">${i + 1}</div>` }));
+  const br = browser(W, 0, -260, { w: 300, h: 190, zoom: 1 });
+  br.pg.innerHTML = `<div class="qm">?</div>`;
+  W.bb({ x: -215, y: -260, z: 70, html: `<span class="lab big warn">(b)</span>` });
+  W.bb({ x: -330, y: 170, z: 86, html: `<span class="lab big warn">(a)</span>` });
+  W.cam({ x: 0, y: -40, s: .8, rz: 8, px: 290, py: 70 }, true);
+  el(root, "ov card tight", `<div class="lbl">(a) HTML, CSS or JavaScript?</div>
+    <ol><li>Add a product photo to the page</li><li>Make all headings dark red</li><li>Show "Item added" when Buy is clicked</li><li>Make the page fit a small phone screen</li><li>Add a Contact Us heading</li><li>Check a phone number has 11 digits as it is typed</li></ol>
+    <div class="lbl">(b) What will the browser show?</div><div class="cdx">${MENU.map(esc).join("\n")}</div>Sketch it. How many lines appear, and is Rs 120 on the same line as Paratha?`).style.cssText = "left:64px;top:124px;width:520px;";
+  el(root, "timebar", "Time: 10 minutes. Pairs. Paper only.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: each job flies to its language, then the browser shows the menu page.
+S.s9 = (root) => {
+  const W = World(root, VP);
+  W.ground(-720, -330, 1440, 1500);
+  const X = [-350, 0, 350], NEUTRAL = "#6B6680";
+  LANGS.forEach((l, i) => W.box({ x: X[i], y: -110, w: 324, d: 120, h: 36, c: l[2], front: `<div class="ftxt" style="font-size:23px">${l[0]} · ${l[1]}</div>` }));
+  const seen = [0, 0, 0];
+  const slabs = JOBS.map((j, i) => {
+    const b = W.box({ x: X[i % 3], y: i < 3 ? 110 : 270, w: 300, d: 50, h: 56, c: NEUTRAL, cls: "nt pt", front: `<div class="ftxt" style="font-size:20px;line-height:1.15;text-align:left;justify-content:flex-start;padding:0 10px"><b class="num">${i + 1}</b><span>${esc(j[0])}</span></div>` });
+    b._home = [X[i % 3], i < 3 ? 110 : 270, 0]; b._to = [X[j[1]], -110, 36 + seen[j[1]]++ * 60];
+    return b;
+  });
+  const srvNote = W.bb({ x: 350, y: -110, z: 166, cls: "hide", html: `<span class="lab good">and check again on the server</span>` });
+  // part (b)
+  const BY = 900;
+  const cp = codePanel(W, -250, BY, [MENU[0], { raw: `&lt;p&gt;Chai<span class="sp">      </span>Rs 80&lt;/p&gt;` }, { raw: `&lt;p&gt;Paratha<span class="nl"> </span>` }, MENU[3]], { w: 400, h: 166, fs: 24 });
+  const br = browser(W, 220, BY, { w: 420, h: 280, zoom: 1.5 });
+  br.pg.innerHTML = MENU.join("\n");
+  const three = W.bb({ x: 220, y: BY, z: 306, cls: "hide", html: `<span class="lab big good">Three lines</span>` });
+  const why = W.bb({ x: -250, y: BY, z: 192, cls: "hide", html: `<span class="say lg warn">Six spaces, then a line break<i>The browser shows each as one space.</i></span>` });
+  const caps = [
+    `(a) Six jobs, three languages. Which one is responsible for each?`,
+    `1. Add a product photo: HTML.`,
+    `2. Make headings dark red: CSS.`,
+    `3. Show "Item added" on click: JavaScript.`,
+    `4. Fit a small phone screen: CSS.`,
+    `5. Add a Contact Us heading: HTML.`,
+    `6. Check the phone number as it is typed: JavaScript (and check again on the server).`,
+    `(b) Three lines: Menu (big heading), Chai Rs 80, Paratha Rs 120.`,
+    `The browser squeezes extra spaces into one and ignores line breaks inside <p>. The tags decide the layout, not the spacing you type.`,
+    `Knowing which part is responsible lets you describe a problem precisely: to a developer, or to an AI.`
+  ];
+  return { n: 10, W, go(step, fwd) {
+    W.clear();
+    slabs.forEach((b, i) => {
+      const done = step >= i + 1, h = b._home, t = b._to;
+      if (fwd && step === i + 1) {
+        W.put(b, h[0], h[1], h[2]); W.fly(b, [[h[0], h[1], 150], [t[0], t[1], t[2] + 110], t], 1500, true, 300);
+        W.later(() => paint(b, LANGS[JOBS[i][1]][2]), 1500);
+      } else { W.put(b, done ? t[0] : h[0], done ? t[1] : h[1], done ? t[2] : h[2]); paint(b, done ? LANGS[JOBS[i][1]][2] : NEUTRAL); }
+    });
+    W.show(srvNote, step >= 6 && !(fwd && step === 6)); if (fwd && step === 6) W.later(() => W.show(srvNote, true), 2000);
+    light(cp, [], true); cp.cd.classList.toggle("mark", step === 8);
+    W.show(three, step === 7 || step === 8); W.show(why, step === 8);
+    if (step === 7 || step === 8) W.cam({ x: 0, y: BY, s: 1.05, rx: 60, rz: 6, py: 150 });
+    else if (step === 6 || step === 9) W.cam({ x: 0, y: -90, s: 1.12, rz: 8, py: 130 });
+    else W.cam({ x: 0, y: 80, s: .96, rz: 8, py: 60 });
+    return { cap: caps[step], ck: step === 9 ? "good" : "" };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 5 · Lecture 1",
+  foot: "Applications of ICT · Week 5 · Lecture 1",
+  slides: [
+    { type: "cover", scene: "w5cover", k: "WEEK 5 · LECTURE 1", t: "How websites are built", sub: "Three languages, two sides, one page", badge: "Applications of ICT · BS Computer Science · Semester 1",
+      notes: `Aim: students can say what HTML, CSS and JavaScript each do, read a tiny HTML page, and tell the front end from the back end.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
+    { scene: "house", k: "WEEK 5 · LECTURE 1", t: "Three languages, one house",
+      notes: `The house analogy: HTML is the walls and rooms, CSS is the paint and furniture, JavaScript is the wiring that makes the switches do something.\n\nStudents do not need to learn any of these languages in this course. They need to know which one is responsible for what, so they can describe a problem precisely - to a developer or to an AI.\n\nThe slide alternates: first the house, then the same idea on a real page. The page on the right is a real page running inside the slide. With CSS, look closely: color: orange changes the colour of the button's text, nothing else. With JavaScript, the pointer clicks Buy and an item lands in the cart. On the wiring step, wait for the switch to turn orange: the lamp comes on and the door opens.` },
+    { scene: "tiny", k: "WEEK 5 · LECTURE 1", t: "A tiny web page",
+      notes: `Read the HTML aloud. Tags come in pairs: <h1> opens a heading, </h1> closes it. Everything between them is the heading.\n\nIf you have a projector, paste this into a file called page.html and open it in a browser. The lab does this, and students then ask an AI to add CSS to it.\n\nThe browser window on the slide is showing these exact eight lines. Before each click, ask the class what the highlighted line will add to the page.` },
+    { scene: "sides", k: "WEEK 5 · LECTURE 1", t: "Front end and back end",
+      notes: `The restaurant again: the front end is the dining hall the customer sees; the back end is the kitchen, the store room and the accounts office they never see.\n\nThe last row is the important one for security: a check done only in the front end can be skipped by anyone who knows how. Real checks must happen on the server.\n\nOn the password step, the phone only asks "is it empty?". Watch the password cross the wall: the real check happens at the servers.` },
+    { type: "practice", scene: "p9", k: "PRACTICE", t: "Problem 9 · Which one is responsible?",
+      notes: `Part (a) has a deliberately tricky row: 'make the site fit a phone screen' is CSS, not JavaScript. Many students say JavaScript because it sounds technical.\n\nFor part (b), the point is that the browser ignores the extra spaces and line breaks in HTML; the tags decide the layout.` },
+    { type: "solution", scene: "s9", k: "SOLUTION", t: "Problem 9 · Structure, style, behaviour",
+      notes: `Item 6 can reasonably be argued as JavaScript in the browser - but the real check must also happen on the server (back end). Praise anyone who says so.\n\nFor (b), browsers collapse runs of spaces into one, and a line break inside a <p> is just another space. Students who expected the gaps and the line break to show have just learned why web designers use CSS for layout.\n\nBefore each click in part (a), ask the class to vote: structure, style or behaviour? The browser window in part (b) is showing the exact four lines from the problem.` }
+  ]
+});
+})();
+</script>
+</body>
+</html>

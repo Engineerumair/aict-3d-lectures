@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 6 · Lecture 2 · Designing an app people can use (3D)</title>
+<!--
+  AICT · Week 6 · Lecture 2 · Designing an app people can use (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Drag any 3D scene with the mouse to look at it from another side.
+  Built from src/w6l2.js by src/build.py. Edit the source, not this file.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  const notesEl = document.getElementById("notes");
+  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    const h = full ? window.innerHeight : w * 720 / 1280;
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 6 · Lecture 2 · Designing an app people can use (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, shade, COL, tagsHTML, T, css } = window.AICT;
+
+css(`
+.hide .plate, .hide .strip, .dim .bb.hide { opacity: 0; }
+.qs { position: absolute; left: 9px; right: 9px; top: 12px; bottom: 16px; background: #F7F5FC; border-radius: 10px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px; padding: 9px; font: 700 17px/1.2 var(--f-body); color: var(--ink); text-align: left; }
+.qs .qh { background: #4B2E83; color: #fff; border-radius: 6px; padding: 6px 8px; }
+.qs .qt { font-size: 19px; line-height: 1.15; }
+.qs .qb { background: #E4E0EE; color: #4A4560; border: 1px solid #C9C2DD; border-radius: 7px; padding: 6px 4px; text-align: center; }
+.qs .qb.eq { flex: 1; display: flex; align-items: center; justify-content: center; }
+.qs .qb.g { background: #1B7F5A; border-color: #1B7F5A; color: #fff; }
+.qs .qb.r { background: #AC3B2A; border-color: #AC3B2A; color: #fff; }
+.qs .qb.big { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 25px; }
+.qs .qb.tall { padding: 13px 4px; font-size: 22px; }
+.qs .sp { flex: 1; }
+.qs .qc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.qs .qrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; font-size: 15px; color: #6B6680; text-decoration: underline; }
+.qs .qtiny { display: flex; justify-content: flex-end; gap: 1px; }
+.qs .qtiny span { background: #E4E0EE; border: 1px solid #C9C2DD; border-radius: 3px; font-size: 13px; padding: 0 3px; color: #4A4560; }
+.qs .qq { font: 800 64px var(--f-head); color: #B9B3CF; }
+.qs .qtick { display: flex; width: 62px; height: 62px; border-radius: 50%; background: #1B7F5A; color: #fff; font-size: 38px; align-items: center; justify-content: center; }
+.qs .qbad { color: #AC3B2A; font-size: 21px; text-align: center; }
+.qs .qdlg { background: #fff; border: 2px solid #4B2E83; border-radius: 8px; padding: 7px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+.qs .qdlg span { font-weight: 400; font-size: 15px; }
+.qs .qbtns { display: flex; gap: 5px; } .qs .qbtns .qb { flex: 1; font-size: 15px; padding: 4px 2px; }
+.qs .qsnack { background: #241C3B; color: #fff; border-radius: 6px; padding: 6px 7px; font-size: 15px; }
+.qs .qsnack b { color: #7CF2B0; }
+.qs .qlang { display: flex; gap: 6px; font-size: 16px; } .qs .qlang b, .qs .qlang span { flex: 1; text-align: center; border-radius: 6px; padding: 2px 0; border: 1px solid #C9C2DD; }
+.qs .qlang b { background: #4B2E83; color: #fff; border-color: #4B2E83; }
+.qs .ur { font-family: "Segoe UI", Tahoma, Arial, sans-serif; direction: rtl; text-align: right; font-size: 22px; }
+.qs .qbar { height: 18px; border-radius: 9px; background: #E4E0EE; overflow: hidden; } .qs .qbar i { display: block; height: 100%; }
+.qs .qpic { border-radius: 6px; background: linear-gradient(135deg, #8E78CC, #C9761F); }
+.qs .qfaint { font-weight: 400; font-size: 13px; color: #CFCAE0; }
+.qs .qst { display: flex; align-items: center; gap: 7px; font-size: 17px; } .qs .qst i { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.qs .qic { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 26px; color: #6B6680; text-align: center; }
+.qspin { display: block; width: 46px; height: 46px; border-radius: 50%; border: 6px solid #DDD3F5; border-top-color: #1B7F5A; animation: qspin 0.9s linear infinite; }
+@keyframes qspin { to { transform: rotate(360deg); } }
+.fing { font-size: 46px; line-height: 1; }
+.say.lg { width: 290px; font-size: 19px; }
+.pedt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 800 24px/1.1 var(--f-body); padding: 2px 8px; gap: 10px; }
+.pedt b { display: inline-flex; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--vio-d); align-items: center; justify-content: center; font-size: 19px; }
+.lab.ok { border-color: var(--green); background: var(--green); color: #fff; }
+.lab.no { border-color: var(--red); background: var(--red); color: #fff; }
+/* wireframe on paper */
+.wf { position: absolute; inset: 14px 14px; display: flex; flex-direction: column; gap: 9px; font: 700 19px/1.15 "Segoe Print", "Comic Sans MS", var(--f-body); color: #3A3550; text-align: left; }
+.wf > * { transition: opacity 350ms; }
+.wf.blank > * { opacity: 0; }
+.wf.seq > *:nth-child(2) { transition-delay: 250ms; } .wf.seq > *:nth-child(3) { transition-delay: 500ms; } .wf.seq > *:nth-child(4) { transition-delay: 750ms; }
+.wf.seq > *:nth-child(5) { transition-delay: 1000ms; } .wf.seq > *:nth-child(6) { transition-delay: 1250ms; } .wf.seq > *:nth-child(7) { transition-delay: 1500ms; }
+.wf .wt { font-size: 21px; border-bottom: 2px solid #3A3550; padding-bottom: 4px; }
+.wf .wr { border: 2px solid #3A3550; border-radius: 4px; padding: 3px 7px; display: flex; justify-content: space-between; white-space: pre; }
+.wf .wp { text-align: right; font-size: 21px; }
+.wf .wb { border: 3px solid #3A3550; border-radius: 6px; text-align: center; padding: 12px 0; font-size: 26px; }
+.wf .wb.small { align-self: flex-end; padding: 2px 12px; font-size: 16px; border-width: 2px; }
+.wf.app { font-family: var(--f-body); color: var(--ink); }
+.wf.app .wt { background: #4B2E83; color: #fff; border: 0; border-radius: 6px; padding: 6px 8px; }
+.wf.app .wr { border-color: #B9B3CF; background: #fff; }
+.wf.app .wr b { color: #4B2E83; }
+.wf.app .wp { color: #1B7F5A; font-weight: 800; }
+.wf.app .wb { background: #1B7F5A; border-color: #1B7F5A; color: #fff; }
+.wf .wb.glow { box-shadow: 0 0 0 5px #FFD27A; }
+/* the money-transfer screen (Problem 12) */
+.mt { position: absolute; left: 10px; top: 14px; width: 220px; height: 372px; background: #F7F5FC; border-radius: 10px; overflow: hidden; font: 700 17px/1.2 var(--f-body); color: var(--ink); }
+.mt > * { position: absolute; transition: opacity 400ms, background-color 400ms, color 400ms, box-shadow 400ms; }
+.mt .hd { left: 0; top: 0; width: 220px; height: 48px; background: #D9D3EA; display: flex; align-items: center; padding: 0 10px; font-size: 18px; }
+.mt .hd.good { background: #4B2E83; color: #fff; font-size: 23px; }
+.mt .l1 { left: 12px; top: 80px; width: 196px; font-size: 16px; } .mt .l2 { left: 12px; top: 146px; width: 196px; font-size: 16px; }
+.mt .i1 { left: 12px; top: 104px; width: 196px; height: 34px; } .mt .i2 { left: 12px; top: 170px; width: 196px; height: 34px; }
+.mt .in { background: #fff; border: 2px solid #C9C2DD; border-radius: 6px; }
+.mt .tb { background: #E4E0EE; border: 1px solid #C9C2DD; border-radius: 3px; font-size: 14px; color: #4A4560; display: flex; align-items: center; justify-content: center; }
+.mt .pay { left: 70px; top: 320px; width: 40px; height: 24px; } .mt .del { left: 112px; top: 320px; width: 106px; height: 24px; } .mt .hlp { left: 174px; top: 346px; width: 44px; height: 24px; }
+.mt .send { left: 12px; top: 236px; width: 196px; height: 58px; background: #E4E0EE; border: 1px solid #C9C2DD; border-radius: 8px; color: #4A4560; font-size: 23px; display: flex; align-items: center; justify-content: center; }
+.mt .send.go { background: #1B7F5A; border-color: #1B7F5A; color: #fff; font-size: 28px; }
+.mt .link { left: 12px; top: 340px; font-size: 15px; color: #6B6680; text-decoration: underline; font-weight: 400; }
+.mt .ovl { left: 0; top: 48px; width: 220px; height: 324px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; text-align: center; font-size: 21px; }
+.mt .ovl.dark { background: rgb(36 28 59 / .55); }
+.mt .ovl .dlg { background: #fff; border-radius: 10px; padding: 12px 10px; display: flex; flex-direction: column; gap: 10px; }
+.mt .ovl .row { display: flex; gap: 6px; } .mt .ovl .row span { flex: 1; border-radius: 7px; padding: 7px 0; font-size: 18px; }
+.mt .ovl .rc { font-size: 16px; color: #4B2E83; border: 2px solid #4B2E83; border-radius: 7px; padding: 4px 10px; }
+.mt .hl { box-shadow: 0 0 0 4px #AC3B2A; } .mt .ok { box-shadow: 0 0 0 4px #1B7F5A; }
+.mt .gone { opacity: 0; }
+.chip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 14px var(--f-body); color: #4A4560; }
+.chip.red { color: #fff; font-size: 15px; }
+.setx { position: absolute; inset: 10px; background: #F7F5FC; border-radius: 8px; display: flex; flex-direction: column; gap: 9px; padding: 0 0 8px; font: 700 18px var(--f-body); color: var(--ink); overflow: hidden; }
+.setx .hd { background: #4B2E83; color: #fff; padding: 7px 10px; }
+.setx i { display: block; height: 16px; margin: 0 10px; border-radius: 4px; background: #E4E0EE; }
+.setx .ask { margin: auto 8px 0; background: #fff; border: 2px solid #AC3B2A; border-radius: 8px; padding: 5px 6px; font-size: 16px; text-align: center; transition: opacity 400ms; }
+.setx .ask.gone { opacity: 0; }
+/* tables and closing */
+.card.tbl { padding: 14px 18px; }
+.tbl table { width: 100%; border-collapse: collapse; font: 400 18px/1.25 var(--f-body); }
+.tbl th { text-align: left; font: 700 14px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 8px 6px; }
+.tbl td { padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.tbl td:nth-child(2) { font-weight: 700; color: var(--vio-d); white-space: nowrap; }
+.tbl tr.hot td { background: var(--red-t); } .tbl tr.hot td:nth-child(2) { color: var(--red); }
+.qcard { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 10px; color: #fff; font: 600 21px/1.25 var(--f-body); text-align: left; }
+.qcard span { flex: 1; text-align: left; }
+.qcard b { display: inline-flex; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--vio-d); align-items: center; justify-content: center; font-size: 22px; }
+.qrules { display: flex; flex-wrap: wrap; gap: 6px; } .qrules span { background: var(--tint); color: var(--vio-d); border-radius: 999px; padding: 3px 11px; font: 700 16px var(--f-body); }
+`);
+
+const paint = (b, c) => { const f = b.children; f[0].style.backgroundColor = shade(c, .25); f[1].style.backgroundColor = c; f[2].style.backgroundColor = shade(c, -.3); f[3].style.backgroundColor = shade(c, -.2); f[4].style.backgroundColor = shade(c, -.12); };
+const bbPut = (e, x, y, z) => e.style.setProperty("--p", `translate3d(${x}px,${y}px,${z}px)`);
+// A phone whose screen is ours: p.s is the screen element.
+function aphone(W, x, y, z, w, h, parent) {
+  const p = W.box({ x, y, z, w, h, d: 14, c: "#241C3B", front: `<div class="qs"></div>` }, parent);
+  p.s = p.front.firstChild; return p;
+}
+const FING = `<span class="fing">👆</span>`;
+
+// Cover: a phone with one clear button, the five rules around it.
+S.w62cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  const ph = aphone(W, 0, 0, 0, 176, 316, g);
+  ph.s.style.cssText = "font-size:22px;gap:12px;padding:12px;";
+  ph.s.innerHTML = `<div class="qh">Send money</div><div class="qb big g">Send</div><div class="qrow" style="font-size:17px"><span>Help</span></div>`;
+  ["#4B2E83", "#6E52B5", "#8E78CC", "#6E52B5", "#4B2E83"].forEach((c, i) => {
+    const a = (-150 + i * 30 + (i > 1 ? 120 : 0)) * Math.PI / 180;
+    W.box({ x: Math.cos(a) * 215, y: Math.sin(a) * 215, w: 60, d: 60, h: 60, c, top: `<div class="ftxt">${i + 1}</div>`, front: `<div class="ftxt">${i + 1}</div>` }, g);
+  });
+  W.cam({ rx: 60, rz: 0, s: 1, py: 150 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Five rules: five pedestals, each with a phone that breaks the rule and then follows it.
+S.w62rules = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -260, 1640, 560);
+  const R = [
+    { n: "One main job per screen", cap: `1. One main job per screen. The most important button is the biggest and easiest to find.`,
+      bad: `<div class="qh">Wallet</div><div class="qb eq">Send money</div><div class="qb eq">Pay bills</div><div class="qb eq">Top up</div><div class="qb eq">Offers</div>`,
+      good: `<div class="qh">Wallet</div><div class="qb big g">Send money</div><div class="qrow"><span>Pay bills</span><span>Top up</span><span>Offers</span></div>` },
+    { n: "Big enough to tap", cap: `2. Big enough to tap. Thumbs are not mouse pointers. Small buttons close together cause wrong taps.`,
+      bad: `<div class="qt">Save changes?</div><div class="sp"></div><div class="qtiny"><span>Yes</span><span>No</span><span>Back</span></div>`,
+      good: `<div class="qt">Save changes?</div><div class="sp"></div><div class="qb g tall">Yes</div><div class="qb tall">No</div>` },
+    { n: "Words people use", cap: `3. Words people use. "Send money", not "Initiate fund transfer". Urdu where your users want it.`,
+      bad: `<div class="qt" style="font-size:22px">Initiate fund transfer</div><div class="sp"></div><div class="qb">Proceed</div>`,
+      good: `<div class="qlang"><b>English</b><span>اردو</span></div><div class="qt" style="font-size:24px">Send money</div><div class="qt ur">پیسے بھیجیں</div><div class="sp"></div><div class="qb g">Send</div>` },
+    { n: "Answer every tap", cap: `4. Answer every tap. A spinner, a tick, a message. Silence makes people tap again.`,
+      bad: `<div class="qt">Pay bill</div><div class="sp qc"><span class="qq">?</span></div><div class="qb">Pay</div>`,
+      spin: `<div class="qt">Pay bill</div><div class="sp qc"><i class="qspin"></i></div><div class="qb">Pay</div>`,
+      good: `<div class="qt">Pay bill</div><div class="sp qc"><span class="qtick">✓</span><span>Bill paid</span></div><div class="qb g">Done</div>` },
+    { n: "Forgive mistakes", cap: `5. Forgive mistakes. Undo, and a confirm step before anything that cannot be undone.`,
+      bad: `<div class="qb">Delete account</div><div class="sp qc"><span class="qbad">Account deleted.</span><span style="font-weight:400;font-size:16px">No way back.</span></div>`,
+      good: `<div class="qdlg"><b>Delete account?</b><span>This cannot be undone.</span><div class="qbtns"><span class="qb">Cancel</span><span class="qb r">Delete</span></div></div><div class="sp"></div><div class="qsnack">Photo deleted <b>UNDO</b></div>` }
+  ];
+  R.forEach((r, i) => {
+    r.x = i * 260; const g = r.g = W.grp(r.x, 0, 0);
+    const c = ["#4B2E83", "#6E52B5", "#8E78CC", "#6E52B5", "#4B2E83"][i];
+    W.box({ w: 236, d: 150, h: 64, c, ct: shade(c, .78), front: `<div class="pedt"><b>${i + 1}</b><span>${r.n}</span></div>` }, g);
+    r.p = aphone(W, 0, -10, 64, 160, 270, g);
+    r.mark = W.bb({ x: 104, y: -10, z: 250, html: "" }, g);
+  });
+  // the thumb for rule 2
+  const thumb = W.bb({ x: R[1].x + 52, y: 30, z: 66, cls: "hide", html: FING });
+  const thumb4 = W.bb({ x: R[3].x + 14, y: 30, z: 72, cls: "hide", html: FING });
+  const set = (r, st) => { r.p.s.innerHTML = r[st]; r.mark.in.innerHTML = st === "good" ? `<span class="lab big ok">✓</span>` : `<span class="lab big no">✗</span>`; };
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    R.forEach((r, i) => {
+      set(r, step > i + 1 || step === 6 ? "good" : step === i + 1 && !fwd ? "good" : "bad");
+      r.g.classList.toggle("dim", step >= 1 && step <= 5 && step !== i + 1);
+      W.show(r.mark, step !== 0);
+    });
+    if (step >= 1 && step <= 5 && fwd) {
+      const r = R[step - 1];
+      set(r, "bad");
+      if (r.spin) { W.later(() => { r.p.s.innerHTML = r.spin; }, 1600); W.later(() => set(r, "good"), 3200); }
+      else W.later(() => set(r, "good"), 1900);
+    }
+    W.show(thumb, step === 2); W.show(thumb4, step === 4);
+    bbPut(thumb, R[1].x + 50, 30, 66);
+    if (step === 2) { const goodNow = !fwd; bbPut(thumb, R[1].x + (goodNow ? 20 : 50), 30, goodNow ? 143 : 66); if (fwd) W.later(() => bbPut(thumb, R[1].x + 20, 30, 143), 1900); }
+    if (step === 0) { W.cam({ x: 520, y: 0, s: .8, rz: 10, py: 120 }); return { cap: `Five rules for a screen people can use. Each phone here breaks one of them. Which app frustrates you?` }; }
+    if (step === 6) { W.cam({ x: 520, y: 0, s: .8, rz: -8, py: 120 }); return { cap: `Good design is invisible. People only notice it when it is missing.`, ck: "good" }; }
+    W.cam({ x: R[step - 1].x + 20, y: 0, s: 1.1, rz: 12, py: 140 });
+    return { cap: R[step - 1].cap };
+  } };
+};
+
+// Wireframes: a paper sketch, thrown away and redrawn, tested on someone, then built.
+S.w62wire = (root) => {
+  const W = World(root, VP);
+  W.ground(-520, -280, 1460, 600);
+  const content = (bookCls) => `<div class="wt">Book a bus ticket</div><div class="wr">From:  Quetta  ▾</div><div class="wr">To:  Karachi  ▾</div><div class="wr">Date:  12 Nov  ▾</div><div class="wr">Seats:  –  1  +</div><div class="wp">Rs 2,800</div><div class="wb ${bookCls}">BOOK</div>`;
+  W.box({ x: 0, y: 0, w: 290, d: 70, h: 18, c: "#CFC4EC" });
+  const sheetA = W.box({ x: 0, y: 0, z: 18, w: 250, d: 6, h: 372, c: "#E9E5F2", cf: "#FFFFFF", cls: "nt", front: `<div class="wf blank">${content("small")}</div>` });
+  sheetA.wf = sheetA.front.firstChild;
+  const sheetB = W.box({ x: 0, y: -4, z: 18, w: 250, d: 6, h: 372, c: "#E9E5F2", cf: "#FFFFFF", cls: "hide", front: `<div class="wf">${content("")}</div>` });
+  sheetB.wf = sheetB.front.firstChild;
+  // pencil
+  W.box({ x: 158, y: 10, z: 0, w: 12, d: 12, h: 110, c: "#E8B33A" });
+  W.box({ x: 158, y: 10, z: 110, w: 6, d: 6, h: 14, c: "#3A3550" });
+  // bin
+  const bin = W.grp(-300, 30, 0);
+  W.box({ w: 90, d: 90, h: 80, c: "#8E88A6" }, bin);
+  const binLab = W.bb({ z: 100, html: `<span class="lab">Thrown away</span>` }, bin);
+  const you = W.person(-150, 120, "#4B2E83", "You");
+  const tester = W.person(210, 130, "#AC3B2A", "Someone");
+  tester.classList.add("hide");
+  const ask = W.bb({ x: -190, y: 120, z: 150, cls: "hide", html: `<span class="say">"Book a ticket for two."<i>Then watch. Do not help.</i></span>` });
+  const fing = W.bb({ x: 68, y: 6, z: 175, cls: "hide", html: FING });
+  // the built app
+  const app = W.grp(470, 0, 0, "hide");
+  W.box({ w: 290, d: 70, h: 18, c: "#CFC4EC" }, app);
+  const phone = W.box({ y: 0, z: 18, w: 260, d: 14, h: 400, c: "#241C3B", front: `<div class="qs" style="padding:0;background:#F7F5FC"><div class="wf app">${content("")}</div></div>` }, app);
+  const appWf = phone.front.querySelector(".wf");
+  const labSketch = W.bb({ x: 0, y: 50, z: 30, cls: "hide", html: `<span class="lab good">Change it: a pencil</span>` });
+  const labApp = W.bb({ x: 470, y: 50, z: 30, cls: "hide", html: `<span class="lab bad">Change it: days</span>` });
+  const sayCard = W.bb({ x: -300, y: 30, z: 120, cls: "hide", html: "" });
+  const SAY = [
+    `<span class="say lg">Boxes and labels only<i>No colours, no photos, no fonts. Just what goes where.</i></span>`,
+    `<span class="say lg">Paper first<i>Five minutes to draw, seconds to throw away and redraw.</i></span>`
+  ];
+  const caps = [
+    `Wireframes: draw it before you build it. The example is a bus ticket screen. First, a pencil and paper.`,
+    `Boxes and labels only. No colours, no photos, no fonts. Just what goes where.`,
+    `Paper first. Five minutes to draw, seconds to throw away and redraw.`,
+    `Test it on people. Ask someone to "book a ticket for two". Watch, do not help.`,
+    `Then build. Changing a finished app takes days. Changing a sketch takes a pencil.`,
+    `Rule 1 shows up here: the Book button is the biggest thing on the screen.`
+  ];
+  return { n: 6, W, go(step, fwd) {
+    W.clear();
+    // sheet A: the first draft
+    sheetA.wf.classList.toggle("seq", step === 1 && fwd);
+    sheetA.wf.classList.toggle("blank", step === 0);
+    W.show(sheetA, step <= 1 || (step === 2 && fwd));
+    W.put(sheetA, 0, 0, 18);
+    W.show(sheetB, step >= 2);
+    if (step === 2 && fwd) {
+      W.show(sheetB, false);
+      W.fly(sheetA, [[0, 60, 200], [-300, 60, 260], [-300, 30, 40]], 1600, true, 300);
+      W.later(() => W.show(sheetA, false), 1900);
+      W.later(() => { sheetB.wf.classList.add("blank"); W.show(sheetB, true); }, 2000);
+      W.later(() => { sheetB.wf.classList.add("seq"); sheetB.wf.classList.remove("blank"); }, 2300);
+    } else { sheetB.wf.classList.remove("blank", "seq"); }
+    W.show(binLab, step === 2);
+    W.show(sayCard, step === 1 || step === 2);
+    sayCard.in.innerHTML = step === 2 ? SAY[1] : SAY[0];
+    bbPut(sayCard, 300, 0, 150);
+    W.show(tester, step >= 3); W.show(ask, step === 3); W.show(fing, step === 3);
+    W.show(app, step >= 4);
+    W.show(labSketch, step === 4); W.show(labApp, step === 4);
+    const glow = step === 5;
+    sheetB.front.querySelector(".wb").classList.toggle("glow", glow); appWf.querySelector(".wb").classList.toggle("glow", glow);
+    you.classList.toggle("dim", step === 4);
+    W.cam([{ x: -60, y: 0, s: 1.05, rz: 10, py: 150 }, { x: -70, y: 0, s: 1.1, rz: 10, py: 155 }, { x: -130, y: 0, s: .95, rz: 10, py: 140 },
+      { x: 20, y: 30, s: 1.05, rz: 8, py: 150 }, { x: 240, y: 0, s: .88, rz: 8, py: 130 }, { x: 150, y: 0, s: .86, rz: -6, py: 130 }][step]);
+    return { cap: caps[step], ck: step === 5 ? "good" : "" };
+  } };
+};
+
+// Design for everyone: six people, six stations, one row.
+S.w62all = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -260, 1950, 560);
+  const D = [
+    { n: "Low-cost phones", say: `Small screens and little memory<i>Keep the app light.</i>`, cap: `Low-cost phones: small screens and little memory. Keep the app light.`, pw: 100, ph: 170,
+      bad: `<div class="qt">Storage</div><div class="qbar"><i style="width:97%;background:#AC3B2A"></i></div><div class="qbad" style="font-size:17px">Full</div>`,
+      good: `<div class="qt">Storage</div><div class="qbar"><i style="width:35%;background:#1B7F5A"></i></div><div style="font-size:16px;color:#1B7F5A">Light app</div>` },
+    { n: "Slow or costly data", say: `Small pictures<i>Save work if the connection drops.</i>`, cap: `Slow or costly data: small pictures, and save work if the connection drops.`,
+      bad: `<div class="qpic sp qc"><i class="qspin"></i></div><div style="font-size:15px">Loading...</div>`,
+      good: `<div class="qpic" style="height:44px"></div><div class="sp"></div><div style="font-size:16px;color:#1B7F5A">✓ Work saved</div>` },
+    { n: "Language", say: `Urdu and English<i>Simple words in both.</i>`, cap: `Language: Urdu and English, with simple words in both.`,
+      bad: `<div class="sp"></div><div class="qt">Send money</div><div class="sp"></div>`,
+      good: `<div class="qlang"><b>EN</b><span>اردو</span></div><div class="qt ur" style="font-size:18px;white-space:nowrap">پیسے بھیجیں</div><div class="qt">Send money</div>` },
+    { n: "Eyesight", say: `Text that can be made bigger<i>Strong contrast.</i>`, cap: `Eyesight: text that can be made bigger, and strong contrast.`,
+      bad: `<div class="sp"></div><div class="qfaint">Balance</div><div class="sp"></div>`,
+      good: `<div class="qt" style="font-size:28px;color:#000">Balance</div><div class="sp"></div><div class="qb">A+</div>` },
+    { n: "Colour blindness", say: `Never use colour alone<i>Add a word or an icon.</i>`, cap: `Colour blindness: never use colour alone. Add a word or an icon.`,
+      bad: `<div class="qst"><i style="background:#1B7F5A"></i>Payment</div><div class="qst"><i style="background:#AC3B2A"></i>Payment</div>`,
+      good: `<div class="qst" style="color:#1B7F5A"><i style="background:#1B7F5A"></i>✓ Paid</div><div class="qst" style="color:#AC3B2A"><i style="background:#AC3B2A"></i>✗ Failed</div>` },
+    { n: "First-time users", say: `Never used an app before?<i>Can they manage it?</i>`, cap: `First-time users: can someone who has never used an app manage it?`,
+      bad: `<div class="qic"><span>☰</span><span>⚙</span><span>⋮</span><span>★</span></div>`,
+      good: `<div class="qb g" style="font-size:16px">Send money</div><div class="qb" style="font-size:16px">Balance</div>` }
+  ];
+  D.forEach((o, i) => {
+    o.x = i * 270; const g = o.g = W.grp(o.x, 0, 0);
+    const c = ["#4B2E83", "#6E52B5", "#8E78CC", "#4B2E83", "#6E52B5", "#8E78CC"][i];
+    W.box({ w: 244, d: 160, h: 58, c, ct: shade(c, .78), front: `<div class="pedt">${o.n}</div>` }, g);
+    o.pp = W.person(-70, 20, ["#AC3B2A", "#1B7F5A", "#C9761F", "#4B2E83", "#6E52B5", "#3A3A3A"][i], "", g, 58);
+    o.p = aphone(W, 38, 0, 58, o.pw || 130, o.ph || 210, g);
+    if (i === 1) { W.box({ x: -100, y: -50, z: 58, w: 8, d: 8, h: 120, c: "#8E88A6" }, g); W.box({ x: -100, y: -50, z: 170, w: 30, d: 6, h: 6, c: "#8E88A6" }, g); }
+    o.tick = W.bb({ x: -70, y: 20, z: 58 + 112, cls: "hide", html: `<span class="lab big ok">✓</span>` }, g);
+    o.say = W.bb({ x: 10, y: 0, z: 276, cls: "hide", html: `<span class="say">${o.say}</span>` }, g);
+  });
+  const sig = W.bb({ x: D[1].x - 100, y: -50, z: 182, cls: "hide", html: `<span class="lab bad">Weak signal</span>` });
+  const q = W.bb({ x: D[5].x - 70, y: 20, z: 58 + 112, cls: "hide", html: `<span class="lab big warn">?</span>` });
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    D.forEach((o, i) => {
+      const k = i + 1;
+      o.p.s.innerHTML = step > k || step === 7 || (step === k && !fwd) ? o.good : o.bad;
+      if (step === k && fwd) W.later(() => { o.p.s.innerHTML = o.good; }, 1700);
+      o.g.classList.toggle("dim", step >= 1 && step <= 6 && step !== k);
+      W.show(o.say, step === k);
+      W.show(o.tick, step === 7);
+    });
+    W.show(sig, step === 2); W.show(q, step === 6);
+    if (step === 0) { W.cam({ x: 675, y: 0, s: .74, rz: 6, py: 110 }); return { cap: `Design for everyone who will use it. An app designed only for the designer's own phone, language and internet speed leaves out most of its users.` }; }
+    if (step === 7) { W.cam({ x: 675, y: 0, s: .74, rz: -6, py: 110 }); return { cap: `Design for the person with the cheapest phone and the weakest signal, and everyone else is covered too.`, ck: "good", tags: ["People"] }; }
+    W.cam({ x: D[step - 1].x, y: 0, s: 1.25, rz: 12, py: 170 });
+    return { cap: D[step - 1].cap, tags: ["People"] };
+  } };
+};
+
+// The bad money-transfer screen, on a big phone. Used by the practice and the solution.
+const BAD = `<div class="hd">Initiate Fund Transfer</div><div class="l1">Beneficiary IBAN</div><div class="in i1"></div><div class="l2">Amt</div><div class="in i2"></div>
+  <div class="tb pay">Pay</div><div class="tb del">Delete Account</div><div class="tb hlp">Help</div>`;
+function bigPhone(W, x, y, html) {
+  W.box({ x, y, w: 270, d: 60, h: 10, c: "#CFC4EC" });
+  const p = W.box({ x, y, z: 10, w: 240, d: 16, h: 400, c: "#241C3B", front: `<div class="mt">${html}</div>` });
+  p.m = p.front.firstChild; p.q = (s) => p.m.querySelector(s); return p;
+}
+
+// Practice: what is wrong with this screen?
+S.w62p12 = (root) => {
+  const W = World(root, VP);
+  W.ground(-380, -260, 1000, 560);
+  const ph = bigPhone(W, 0, 0, BAD);
+  W.bb({ x: -16, y: 50, z: 16, html: FING });
+  W.bb({ x: 262, y: 20, z: 260, html: `<span class="say warn">After tapping Pay,<i>the screen does not change.</i></span>` });
+  W.cam({ x: 80, y: 0, s: .95, rz: 8, px: 270, py: 165 }, true);
+  el(root, "ov card", `<h4>A money-transfer screen</h4>After tapping Pay, the screen does not change.
+    <div class="lbl">Your task</div><ol><li>Find at least five problems with this money-transfer screen.</li><li>For each, name which of the five rules it breaks.</li><li>Write the fix in one line.</li><li>Draw your improved screen as a wireframe.</li></ol>
+    <div class="lbl">The five rules</div><div class="qrules"><span>1 One main job</span><span>2 Big enough to tap</span><span>3 Words people use</span><span>4 Answer every tap</span><span>5 Forgive mistakes</span></div>`).style.cssText = "left:64px;top:126px;width:520px;";
+  el(root, "timebar", "Time: 12 minutes. Pairs. Paper only.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: the same screen fixed one problem at a time.
+S.w62s12 = (root) => {
+  const W = World(root, VP);
+  W.ground(-360, -260, 1560, 580);
+  const AX = 480, SX = 850;
+  const before = bigPhone(W, 0, 0, BAD);
+  const after = bigPhone(W, AX, 0, BAD + `<div class="send gone">Send</div><div class="link gone">Help</div>
+    <div class="ovl gone sent"><span class="qspin"></span><span class="qtick gone" style="display:flex;width:70px;height:70px;border-radius:50%;background:#1B7F5A;color:#fff;font-size:42px;align-items:center;justify-content:center">✓</span><b class="msg gone">Rs 500 sent to Ali</b><span class="rc gone">Receipt</span></div>
+    <div class="ovl dark gone conf"><div class="dlg"><b>Send Rs 500 to Ali Raza?</b><div class="row"><span style="background:#1B7F5A;color:#fff">Confirm</span><span style="background:#E4E0EE;color:#4A4560">Cancel</span></div></div></div>`);
+  after.q(".del").textContent = "";
+  after.q(".del").style.background = "transparent"; after.q(".del").style.border = "0";
+  // the Delete Account button as a real block, so it can be moved to Settings
+  const CH = { x: AX + 55, y: 8 + 3, z: 52 };
+  const chip = W.box({ x: CH.x, y: CH.y, z: CH.z, w: 106, d: 5, h: 24, c: "#E4E0EE", cls: "nt", front: `<div class="chip">Delete Account</div>` });
+  const settings = W.grp(SX, 0, 0, "hide");
+  W.box({ w: 230, d: 60, h: 10, c: "#CFC4EC" }, settings);
+  W.box({ z: 10, w: 200, d: 16, h: 270, c: "#241C3B", front: `<div class="setx"><div class="hd">Settings</div><i></i><i></i><i></i><div class="ask gone">Are you sure?<br>Confirm / Cancel</div></div>` }, settings);
+  const ask = settings.querySelector(".ask");
+  const CT = { x: SX, y: 8 + 3, z: 10 + 270 - 10 - 140 };
+  W.bb({ x: 0, y: 0, z: 425, html: `<span class="lab bad">Before</span>` });
+  W.bb({ x: AX, y: 0, z: 425, html: `<span class="lab good">After</span>` });
+  const setLab = W.bb({ x: SX, y: 0, z: 295, cls: "hide", html: `<span class="lab">Settings</span>` });
+  const rule = W.bb({ x: AX / 2, y: 40, z: 250, html: "" });
+  const rows = [
+    { p: `"Initiate Fund Transfer", "Beneficiary IBAN", "Amt"`, r: "3 · Words people use", f: `"Send money", "To (account or phone number)", "Amount (Rs)"`, bad: [".hd", ".l1", ".l2"] },
+    { p: `Tiny buttons squeezed into the bottom corner`, r: "2 · Big enough to tap", f: `One large Send button across the screen`, bad: [".pay", ".del", ".hlp"] },
+    { p: `Pay looks no more important than Help`, r: "1 · One main job", f: `Send is the biggest, most visible button`, bad: [".pay", ".hlp"] },
+    { p: `Delete Account sits next to Pay, looking the same`, r: "5 · Forgive mistakes", f: `Move it to Settings, colour it red, ask for confirmation`, bad: [".del", ".pay"] },
+    { p: `Nothing happens after tapping Pay`, r: "4 · Answer every tap", f: `A spinner, then "Rs 500 sent to Ali" with a receipt`, bad: [".pay"] },
+    { p: `No check before money leaves`, r: "5 · Forgive mistakes", f: `"Send Rs 500 to Ali Raza?"  Confirm / Cancel`, bad: [".pay", ".i2"] }
+  ];
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const tbl = el(root, "ov card tbl hide", `<table><tr><th style="width:36%">Problem</th><th style="width:21%">Rule broken</th><th>Fix</th></tr>${rows.map((r, i) => `<tr${i === 3 ? ` class="hot"` : ""}><td>${esc(r.p)}</td><td>${r.r}</td><td>${esc(r.f)}</td></tr>`).join("")}</table>`);
+  tbl.style.cssText = "left:64px;top:122px;width:1152px;";
+  const caps = [
+    `Problem 12: six problems, six fixes. Before on the left. After on the right, fixed one problem at a time.`,
+    ...rows.map((r, i) => `${i + 1}. ${r.p}. Rule ${r.r.replace(" · ", ", ").toLowerCase()}. Fix: ${r.f}.`),
+    `The most dangerous fault is the quietest: a button that deletes your account, right next to the one you tap every day.`
+  ];
+  // first letter of a rule name stays lower case in the caption except the number
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    const q = after.q, on = (s, v) => q(s).classList.toggle("gone", !v);
+    // Before phone: mark the problem of this step
+    before.m.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl"));
+    if (step >= 1 && step <= 6) rows[step - 1].bad.forEach((s) => before.q(s).classList.add("hl"));
+    // After phone: every fix up to this step
+    after.m.querySelectorAll(".ok").forEach((e) => e.classList.remove("ok"));
+    const f1 = step >= 1;
+    q(".hd").textContent = f1 ? "Send money" : "Initiate Fund Transfer"; q(".hd").classList.toggle("good", f1);
+    q(".l1").textContent = f1 ? "To (account or phone number)" : "Beneficiary IBAN";
+    q(".l2").textContent = f1 ? "Amount (Rs)" : "Amt";
+    q(".l1").style.top = f1 ? "56px" : "80px";
+    on(".pay", step < 2); on(".send", step >= 2); q(".send").classList.toggle("go", step >= 3);
+    on(".hlp", step < 3); on(".link", step >= 3);
+    on(".sent", step === 5); on(".conf", step === 6);
+    if (step === 1) [".hd", ".l1", ".l2"].forEach((s) => q(s).classList.add("ok"));
+    if (step === 2 || step === 3) q(".send").classList.add("ok");
+    // step 5: spinner, then the message
+    const done = step === 5 && !fwd;
+    q(".qspin").style.display = step === 5 && !done ? "block" : "none";
+    [".qtick", ".msg", ".rc"].forEach((s) => on(s, done));
+    if (step === 5 && fwd) W.later(() => { q(".qspin").style.display = "none"; [".qtick", ".msg", ".rc"].forEach((s) => on(s, true)); }, 1700);
+    // step 4: Delete Account moves to Settings and turns red
+    W.show(settings, step >= 4); W.show(setLab, step >= 4);
+    const moved = step >= 4;
+    paint(chip, moved ? "#AC3B2A" : "#E4E0EE"); chip.front.firstChild.classList.toggle("red", moved);
+    ask.classList.toggle("gone", !(step >= 4 && !(step === 4 && fwd)));
+    if (step === 4 && fwd) {
+      W.put(chip, CH.x, CH.y, CH.z); paint(chip, "#E4E0EE"); chip.front.firstChild.classList.remove("red");
+      W.fly(chip, [[CH.x, 70, CH.z], [CH.x + 120, 70, 330], [CT.x, 70, CT.z + 40], [CT.x, CT.y, CT.z]], 2200, true, 500);
+      W.later(() => { paint(chip, "#AC3B2A"); chip.front.firstChild.classList.add("red"); }, 2800);
+      W.later(() => ask.classList.remove("gone"), 3300);
+    } else if (moved) W.put(chip, CT.x, CT.y, CT.z);
+    else W.put(chip, CH.x, CH.y, CH.z);
+    W.show(rule, step >= 1 && step <= 6);
+    if (step >= 1 && step <= 6) rule.in.innerHTML = `<span class="lab big" style="white-space:normal;text-align:center;width:206px">Rule ${rows[step - 1].r.replace(" · ", "<br>")}</span>`;
+    W.show(veil, step === 7); W.show(tbl, step === 7);
+    const C0 = { x: 240, y: 0, s: .96, rz: 8, py: 180 };
+    const C4 = { x: 450, y: 0, s: .86, rz: 6, py: 170 };
+    const cams = [C0, C0, C0, C0, C4, C4, C4, { x: 420, y: 0, s: .8, rz: 6, py: 150 }];
+    W.cam(cams[step]);
+    return { cap: caps[step], ck: step === 7 ? "bad" : step === 4 ? "warn" : "" };
+  } };
+};
+
+// Closing: six things you can already do, one block per step on a bookcase. Then a closed box: the database.
+S.w62close = (root) => {
+  const W = World(root, VP);
+  W.ground(-640, -280, 1700, 620);
+  const items = [
+    "Explain how data crosses the internet in packets, and what routers, providers and cables do",
+    "Trace a web page from the typed address to the screen: DNS, request, server, response",
+    "Read a web address and decide whether it is safe to type a password into",
+    "Say what HTML, CSS and JavaScript each do, and plan a website in six steps",
+    "Choose between native, cross-platform and web apps, and explain what an API does",
+    "Critique an app screen against five design rules, and sketch a better one"
+  ];
+  const WOOD = "#B98A5C";
+  W.box({ x: 0, y: -50, z: 0, w: 1040, d: 8, h: 444, c: "#E9DCC9" });
+  W.box({ x: -513, y: 0, w: 14, d: 108, h: 444, c: WOOD }); W.box({ x: 513, y: 0, w: 14, d: 108, h: 444, c: WOOD });
+  [0, 214, 430].forEach((z) => W.box({ x: 0, y: 0, z, w: 1012, d: 108, h: 14, c: WOOD }));
+  const pos = items.map((t, i) => ({ x: (i % 3 - 1) * 330, z: i < 3 ? 228 : 14 }));
+  const cols = ["#4B2E83", "#6E52B5", "#1B7F5A", "#4B2E83", "#6E52B5", "#1B7F5A"];
+  const blocks = items.map((t, i) => W.box({ x: pos[i].x, y: 6, z: pos[i].z, w: 312, d: 80, h: 196, c: cols[i], cls: "nt", front: `<div class="qcard"><b>${i + 1}</b><span>${t}</span></div>` }));
+  const dbx = W.grp(680, -10, 0, "hide");
+  W.box({ w: 190, d: 140, h: 160, c: "#C9761F", front: `<div class="ftxt" style="font-size:28px">Database</div>` }, dbx);
+  W.box({ z: 160, w: 200, d: 150, h: 14, c: "#8A5212", top: `<div class="ftxt q">?</div>` }, dbx);
+  W.bb({ z: 200, html: `<span class="lab big warn">Next week</span>` }, dbx);
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    blocks.forEach((b, i) => {
+      const p = pos[i];
+      W.show(b, i <= step);
+      b.classList.toggle("dim", false);
+      if (i === step && fwd && step <= 5) { W.put(b, p.x, 6, p.z + 320); W.fly(b, [[p.x, 6, p.z]], 900, true, 250); }
+      else W.put(b, p.x, 6, p.z);
+    });
+    W.show(dbx, step === 6);
+    if (step === 6) { W.cam({ x: 110, y: 0, s: .74, rz: 6, py: 150 }); return { cap: `Next: databases, the kitchen behind every app and website you have traced. Then the midterm.`, ck: "good" }; }
+    const p = pos[step];
+    W.cam({ x: p.x, y: 0, s: 1.02, rz: 6, py: step < 3 ? 262 : 110 });
+    return { cap: `You can now: ${items[step].charAt(0).toLowerCase() + items[step].slice(1)}.` };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 6 · Lecture 2",
+  foot: "Applications of ICT · Week 6 · Lecture 2",
+  slides: [
+    { type: "cover", scene: "w62cover", k: "WEEK 6 · LECTURE 2", t: "Designing an app people can use", sub: "Good design is the part nobody notices", badge: "Applications of ICT · BS Computer Science · Semester 1",
+      notes: `Aim: students can name five principles of usable design, sketch a screen as a wireframe before any code, and critique a badly designed screen with specific fixes.\n\nThe five numbered blocks around the phone are the five rules of the next slide. The phone has one job and one big button: that is rule 1 already.` },
+    { scene: "w62rules", k: "WEEK 6 · LECTURE 2", t: "Five rules for a screen people can use",
+      notes: `Ask students for an app that frustrates them, and which rule it breaks. Banking apps and government portals usually come up first.\n\nRule 5 matters most for money apps: a confirmation step before sending money is not an annoyance; it is the design preventing a costly mistake.\n\nOn each rule, the phone first shows the screen breaking the rule (red cross), then fixes itself (green tick). Ask the class what is wrong before it changes. On the last step every phone is fixed: point out that nobody would notice any of these screens now.` },
+    { scene: "w62wire", k: "WEEK 6 · LECTURE 2", t: "Wireframes: draw it before you build it",
+      notes: `A wireframe is boxes and labels, no colours and no pictures. It takes five minutes on paper and can be thrown away; changing a finished app takes days.\n\nThe example is a bus ticket screen. Point at how rule 1 shows up: the Book button is the biggest thing on the screen.\n\nIn the 3D, the first draft has a small Book button. It goes in the bin and the redrawn sheet makes Book the biggest thing on the screen. That took seconds, which is the whole point of paper first.` },
+    { scene: "w62all", k: "WEEK 6 · LECTURE 2", t: "Design for everyone who will use it",
+      notes: `An app designed only for the designer's own phone, language and internet speed leaves out most of its users.\n\nThe Pakistani context matters: many users have low-cost phones, limited data, and prefer Urdu. Apps that serve them well (for example by working on weak connections or offering Urdu) reach far more people.\n\nAt each station the phone first shows a screen that fails that person, then the screen that works for them. Ask the class which of the six describes someone in their own family.` },
+    { type: "practice", scene: "w62p12", k: "PRACTICE", t: "Problem 12 · What is wrong with this screen?",
+      notes: `There are at least six problems in this screen. Most groups find three or four. The most dangerous is the Delete Account button sitting next to Pay with the same look.\n\nThe 3D phone can be dragged so the back rows can see the tiny buttons. Do not point at any of the problems yet.` },
+    { type: "solution", scene: "w62s12", k: "SOLUTION", t: "Problem 12 · Six problems, six fixes",
+      notes: `Row 4 is the one to dwell on: a destructive action placed beside the main action, looking the same, with no confirmation. That is how people lose accounts and money by accident.\n\nAsk a pair to show their improved wireframe and test it on the class: 'Send Rs 500 to Ali.' Did anyone hesitate?\n\nIn the 3D, the Before phone keeps the old screen and marks each problem in red; the After phone fixes one problem per step (green outline). On row 4, the Delete Account button itself flies off to Settings and turns red. The last step shows the whole table, with row 4 highlighted.` },
+    { scene: "w62close", k: "AFTER SIX WEEKS", t: "What you can already do",
+      notes: `Read the list aloud. Every trace in these three weeks ended at 'the server searches its database'. Next week we open that box too.\n\nOne block drops onto the shelf per click. Before each one, ask the class to say what it might be. The closed orange box on the last step is the database: the one box we have not opened yet.` }
+  ]
+});
+})();
+</script>
+</body>
+</html>

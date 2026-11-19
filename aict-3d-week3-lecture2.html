@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 3 · Lecture 2 · Programs in the AI era (3D)</title>
+<!--
+  AICT · Week 3 · Lecture 2 · Programs in the AI era (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Drag any 3D scene with the mouse to look at it from another side.
+  Built from src/w3l2.js by src/build.py. Edit the source, not this file.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  const notesEl = document.getElementById("notes");
+  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    const h = full ? window.innerHeight : w * 720 / 1280;
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 3 · Lecture 2 · Programs in the AI era (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, css } = window.AICT;
+
+css(`
+.strip { transition: opacity 500ms; } .strip.hide, .hide .strip, .hide .plate { opacity: 0; }
+.code { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 14px; font: 700 20px var(--f-mono); color: #fff; white-space: pre; }
+.codeblk { position: absolute; inset: 0; padding: 10px 16px; font: 700 20px/1.5 var(--f-mono); color: #fff; white-space: pre; display: flex; flex-direction: column; justify-content: center; }
+.codeblk span { display: block; border-radius: 5px; padding: 0 4px; transition: background 400ms; }
+.codeblk.hl2 span:nth-child(2) { background: #AC3B2A; }
+.term { position: absolute; inset: 7px; border-radius: 6px; background: #120C22; color: #7CF2B0; font: 700 28px var(--f-mono); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 16px; }
+.term small { font: 700 15px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: #B9B3CF; }
+.say.lg { width: 330px; font-size: 20px; } .say.lg i { font-size: 19px; }
+.say.xw { width: 400px; }
+.pk.xl { font-size: 22px; padding: 6px 12px; }
+.lab.xl { font-size: 27px; padding: 5px 16px; }
+.strip.red { background: #AC3B2A; }
+.lab.code { font-family: var(--f-mono); }
+.row4 { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.25fr 1.4fr 1.1fr; align-items: center; text-align: center; font: 700 21px var(--f-body); color: #fff; }
+.eyes { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.eyes i { width: 12px; height: 12px; border-radius: 50%; background: #7CF2B0; }
+.req { position: absolute; inset: 0; padding: 10px 16px; color: #221A38; font: 600 21px/1.3 var(--f-body); text-align: left; display: flex; flex-direction: column; justify-content: center; }
+.req b { font: 700 14px var(--f-body); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.req.weak b { color: #AC3B2A; } .req.strong b { color: #1B7F5A; }
+.lang { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 6px 10px; font: 400 21px/1.2 var(--f-body); }
+.lang b { font: 700 30px var(--f-body); margin-bottom: 4px; }
+.job { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 6px 12px; font: 700 23px/1.2 var(--f-body); }
+.item { position: absolute; inset: 0; display: flex; align-items: center; padding: 10px 16px; color: #fff; font: 700 26px/1.2 var(--f-body); text-align: left; }
+.num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.num b { display: inline-flex; width: 42px; height: 42px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font: 800 24px var(--f-body); color: #241C3B; }
+.card.green { background: var(--green-t); } .card.green h4 { color: var(--green); }
+.ptab { width: 100%; border-collapse: collapse; font: 400 19px/1.3 var(--f-body); }
+.ptab th { text-align: left; font: 700 13px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 6px; }
+.ptab td { padding: 7px 10px; border-top: 1px solid var(--line); }
+.ptab td:first-child { font-weight: 700; color: var(--vio-d); }
+.ptab .ok { color: var(--green); font-weight: 700; } .ptab .no { color: var(--red); font-weight: 700; }
+`);
+
+const codeLines = (lines) => `<div class="codeblk">${lines.map((t) => `<span>${esc(t)}</span>`).join("")}</div>`;
+
+// A block robot that stands for "the AI".
+function robot(W, x, y, parent, z) {
+  const g = W.grp(x, y, z || 0, "", parent);
+  W.box({ w: 76, d: 46, h: 84, c: "#6B6680", front: `<div class="ftxt" style="font:700 24px var(--f-mono)">AI</div>` }, g);
+  W.box({ z: 86, w: 64, d: 46, h: 48, c: "#8E88A6", front: `<div class="eyes"><i></i><i></i></div>` }, g);
+  W.box({ z: 134, w: 6, d: 6, h: 24, c: "#6B6680" }, g);
+  W.box({ z: 158, w: 16, d: 16, h: 16, c: "#C9761F" }, g);
+  return g;
+}
+
+// Cover: a screen of code, the AI that wrote it and the person who checks it.
+S.cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  W.box({ y: -40, w: 24, d: 24, h: 50, c: "#8E88A6" }, g);
+  W.box({ y: -40, z: 50, w: 330, d: 18, h: 190, c: "#241C3B", front: codeLines(["if order >= 2000:", "    delivery = 0", "else:", "    delivery = 150"]) }, g);
+  robot(W, -190, 120, g);
+  W.person(190, 120, "#AC3B2A", "", g);
+  W.box({ x: 120, y: 150, w: 54, d: 54, h: 54, c: "#1B7F5A", top: `<div class="ftxt" style="font-size:30px">✓</div>`, front: `<div class="ftxt" style="font-size:30px">✓</div>` }, g);
+  W.cam({ rx: 60, rz: 0, s: 1, py: 150 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// From algorithm to program: two walls of lines, pseudocode and Python, matched line by line.
+S.prog = (root) => {
+  const W = World(root, VP);
+  W.ground(-440, -240, 1760, 760);
+  const PS = ["READ order", "IF order >= 2000 THEN", "    SET delivery TO 0", "ELSE", "    SET delivery TO 150", "END IF", "SHOW order + delivery"];
+  const PY = ["order = 1500", "if order >= 2000:", "    delivery = 0", "else:", "    delivery = 150", null, `print("Total:", order + delivery)`];
+  const LH = 40, n = PS.length, zOf = (i) => (n - 1 - i) * LH + 8, PX = 0, YX = 560;
+  W.box({ x: PX, y: -16, w: 500, d: 10, h: zOf(0) + 46, c: "#EDEAF5" });
+  const ps = PS.map((t, i) => W.box({ x: PX, y: 0, z: zOf(i), w: 470, d: 18, h: 34, c: "#6E52B5", front: `<div class="code">${esc(t)}</div>` }));
+  const psLab = W.bb({ x: PX, y: 0, z: zOf(0) + 64, html: `<span class="lab xl">Pseudocode (people)</span>` });
+  const pyG = W.grp(0, 0, 0);
+  W.box({ x: YX, y: -16, w: 500, d: 10, h: zOf(0) + 46, c: "#EDEAF5" }, pyG);
+  const py = PY.map((t, i) => (t == null ? null : W.box({ x: YX, y: 0, z: zOf(i), w: 470, d: 18, h: 34, c: "#241C3B", front: `<div class="code">${esc(t)}</div>` }, pyG)));
+  W.bb({ x: YX, y: 0, z: zOf(0) + 64, html: `<span class="lab xl good">Python (the computer can run it)</span>` }, pyG);
+  // the screen where the program's output appears
+  const mon = W.grp(1080, 0, 0);
+  W.box({ w: 24, d: 24, h: 60, c: "#8E88A6" }, mon);
+  const scr = W.box({ z: 60, w: 300, d: 16, h: 120, c: "#3B3163", front: `<div class="term"><small>Output</small><span></span></div>` }, mon);
+  const out = scr.front.querySelector(".term span");
+  const runSay = W.bb({ x: 1080, y: 0, z: 214, cls: "hide", html: `<span class="say lg good">1500 >= 2000? No.<i>So delivery = 150, and 1500 + 150 = 1650.</i></span>` });
+  // the languages you will meet
+  const LANGS = [["Python", "Data, AI, automation, teaching", "#241C3B"], ["JavaScript", "Every website you open (Week 5)", "#C9761F"], ["Kotlin, Swift", "Android and iPhone apps (Week 6)", "#1B7F5A"], ["SQL", "Asking databases questions (Week 7)", "#4B2E83"]];
+  const langs = LANGS.map((l, i) => W.box({ x: 420 + (i - 1.5) * 290, y: 330, w: 268, d: 50, h: 128, c: l[2], cls: "hide", front: `<div class="lang"><b>${l[0]}</b>${l[1]}</div>` }));
+  const pairs = { 2: [0], 3: [1, 2, 3, 4, 5], 4: [6] };
+  const caps = [
+    `Problem 5's algorithm, written in pseudocode. Pseudocode is written for people.`,
+    `The same algorithm in Python, a language the computer can run.`,
+    `READ order: in this Python program, the order is set to 1500.`,
+    `IF, SET, ELSE, SET: each line has its match in Python. Python has no END IF line.`,
+    `SHOW order + delivery becomes print("Total:", order + delivery).`,
+    `Run it: 1500 is not 2000 or more, so delivery is 150. The program prints Total: 1650.`,
+    `Where you meet each language: Python in data and AI, JavaScript in every website, Kotlin and Swift in phone apps, SQL in databases.`,
+    `A program is an algorithm written in a language a computer can run.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    W.show(pyG, step >= 1);
+    W.show(mon, step >= 5); W.show(runSay, step === 5);
+    langs.forEach((b) => W.show(b, step >= 6));
+    const on = pairs[step];
+    ps.forEach((b, i) => b.classList.toggle("dim", (on && !on.includes(i)) || step === 5 || step === 6));
+    py.forEach((b, i) => { if (b) b.classList.toggle("dim", (on && !on.includes(i)) || step === 6); });
+    psLab.classList.toggle("dim", step === 5 || step === 6);
+    pyG.classList.toggle("dim", step === 6);
+    mon.classList.toggle("dim", step === 6);
+    out.textContent = step >= 5 ? "Total: 1650" : "";
+    if (step === 5 && fwd) { out.textContent = ""; W.later(() => { out.textContent = "Total: 1650"; }, 900); }
+    if (step === 0) W.cam({ x: PX, y: 0, s: 1.1, rz: 8, rx: 62, py: 155 });
+    else if (step <= 4) W.cam({ x: 280, y: 0, s: 1.04, rz: 4, rx: 64, py: 130 });
+    else if (step === 5) W.cam({ x: 800, y: 0, s: 1.0, rz: 6, rx: 62, py: 130 });
+    else if (step === 6) W.cam({ x: 420, y: 300, s: 1.02, rz: 0, rx: 58, py: 70 });
+    else W.cam({ x: 470, y: 170, s: .68, rz: 8, py: 66 });
+    return { cap: caps[step], ck: step === 5 || step === 7 ? "good" : "" };
+  } };
+};
+
+// What changed: AI writes code now. A weak request leaves guesses, a strong one does not.
+S.aiwrites = (root) => {
+  const W = World(root, VP);
+  W.ground(-420, -260, 1640, 640);
+  const you = W.person(0, 0, "#AC3B2A", "You");
+  const ai = robot(W, 720, 0);
+  const aiLab = W.bb({ z: 196, html: `<span class="lab xl">The AI</span>` }, ai);
+  you.lab.in.innerHTML = `<span class="lab xl">You</span>`;
+  const weak = W.box({ x: 60, y: 60, z: 0, w: 330, d: 12, h: 76, c: "#FFFFFF", ct: "#FFFFFF", cls: "nt hide", front: `<div class="req weak"><b>Weak request</b>"write a delivery program"</div>` });
+  const strong = W.box({ x: 60, y: 60, z: 0, w: 470, d: 12, h: 158, c: "#FFFFFF", ct: "#FFFFFF", cls: "nt hide", front: `<div class="req strong"><b>Strong request: your algorithm</b>"Write Python that reads an order amount. Orders of Rs 2000 OR MORE get free delivery; otherwise add Rs 150. Print the total."</div>` });
+  const QX = [575, 720, 865];
+  const qs = [["Price?", "Rs 150"], ["Limit?", "Rs 2000"], [`"Or more"?`, "2000 or more"]].map((t, i) => {
+    const q = W.box({ x: QX[i], y: -40, z: 210, w: 58, d: 58, h: 58, c: "#C9761F", cls: "hide", front: `<div class="ftxt q" style="font-size:40px">?</div>` });
+    q.l = W.bb({ x: 29, y: 29, z: 70, html: `<span class="lab warn">${t[0]}</span>` }, q);
+    const a = W.box({ x: QX[i], y: -40, z: 210, w: 58, d: 58, h: 58, c: "#1B7F5A", cls: "hide", front: `<div class="ftxt" style="font-size:34px">✓</div>` });
+    a.l = W.bb({ x: 29, y: 29, z: 70, html: `<span class="lab xl good">${t[1]}</span>` }, a);
+    return { q, a };
+  });
+  const guess = W.box({ x: 1030, y: 40, w: 200, d: 30, h: 130, c: "#241C3B", cls: "hide", front: `<div class="ftxt" style="flex-direction:column;font:700 20px var(--f-mono)">code<b style="font:800 56px var(--f-head);color:#FFD27A">?</b></div>` });
+  const guessSay = W.bb({ x: 1060, y: 40, z: 145, cls: "hide", html: `<span class="say lg bad">It will guess something.<i>You will not know which guess it made.</i></span>` });
+  const jobs = [
+    { x: -150, t: "Say exactly what you want (the algorithm)", c: "#AC3B2A" }, { x: 150, t: "Test the answer and decide whether it is right", c: "#AC3B2A" },
+    { x: 580, t: "Type the code quickly", c: "#6B6680" }, { x: 860, t: "Suggest ideas", c: "#6B6680" }
+  ].map((j) => W.box({ x: j.x, y: 250, w: 270, d: 40, h: 100, c: j.c, cls: "hide", front: `<div class="job">${j.t}</div>` }));
+  const jobPl = [W.plate(0, 300, 620, 170, "zone hide", "Your job"), W.plate(720, 300, 600, 170, "zone hide", "The AI's job")];
+  const LAND = [360, 50, 0];
+  const caps = [
+    `Tools like ChatGPT, Claude and Copilot really do write working code from a plain-English request.`,
+    `A weak request: "write a delivery program".`,
+    `The AI must guess the price, the limit and what "or more" means.`,
+    `It will guess something. You will not know which guess it made.`,
+    `A strong request is your algorithm: Rs 2000 or more gets free delivery, otherwise add Rs 150, print the total.`,
+    `Nothing left to guess.`,
+    `The AI's job: type the code quickly and suggest ideas. Your job: say exactly what you want, then test the answer and decide whether it is right.`,
+    `AI can write the code. Someone still has to check it: you.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    W.show(weak, step >= 1 && step <= 3);
+    W.show(strong, step >= 4);
+    if (step === 1) { W.put(weak, 60, 60, 0); W.fly(weak, [[200, 60, 150], LAND], 1500, fwd, 300); }
+    else W.put(weak, LAND[0], LAND[1], LAND[2]);
+    if (step === 4) { W.put(strong, 60, 60, 0); W.fly(strong, [[200, 60, 160], LAND], 1500, fwd, 300); }
+    else W.put(strong, LAND[0], LAND[1], LAND[2]);
+    qs.forEach((p, i) => {
+      W.show(p.q, step === 2 || step === 3);
+      W.show(p.a, step === 5);
+      if (step === 2 && fwd) { W.show(p.q, false); W.later(() => W.show(p.q, true), 300 + i * 450); }
+    });
+    W.show(guess, step === 3); W.show(guessSay, step === 3);
+    jobs.forEach((j) => W.show(j, step >= 6)); jobPl.forEach((p) => W.show(p, step >= 6));
+    W.show(aiLab, !(step === 2 || step === 3 || step === 5));
+    if (step === 0) W.cam({ x: 360, y: 0, s: 1.15, rz: 6, py: 120 });
+    else if (step === 1) W.cam({ x: 330, y: 30, s: 1.05, rz: 8, py: 110 });
+    else if (step === 2) W.cam({ x: 640, y: 0, s: 1.1, rz: 8, py: 140 });
+    else if (step === 3) W.cam({ x: 780, y: 20, s: .95, rz: 8, py: 130 });
+    else if (step === 4) W.cam({ x: 360, y: 40, s: 1.18, rz: 4, rx: 62, py: 120 });
+    else if (step === 5) W.cam({ x: 560, y: 20, s: .95, rz: 6, py: 130 });
+    else if (step === 6) W.cam({ x: 360, y: 180, s: .86, rz: 4, py: 70 });
+    else W.cam({ x: 360, y: 200, s: .82, rz: -8, py: 60 });
+    return { cap: caps[step], ck: step === 3 ? "bad" : step === 5 || step === 7 ? "good" : "" };
+  } };
+};
+
+// Trust, but test: three orders go through the AI's program; a results board fills up.
+S.test = (root) => {
+  const W = World(root, VP);
+  W.ground(-520, -240, 1640, 760);
+  const CODE = [`order = int(input("Order: "))`, "if order > 2000:", "    delivery = 0", "else:", "    delivery = 150", `print("Total:", order + delivery)`];
+  const mach = W.box({ x: 0, y: 0, w: 500, d: 80, h: 236, c: "#241C3B", front: codeLines(CODE) });
+  const blk = mach.front.firstChild;
+  const machLab = W.bb({ x: 0, y: 0, z: 316, html: `<span class="lab xl">The AI's program</span>` });
+  W.plate(-370, 80, 170, 150, "zone", "Tests");
+  const TESTS = [[1500, 1650, 1650], [2500, 2500, 2500], [2000, 2000, 2150]];
+  const cube = W.box({ x: -370, y: 80, z: 0, w: 40, d: 30, h: 30, c: "#C9761F", cls: "nt hide" });
+  const cubeLab = W.bb({ x: 20, y: 15, z: 36, html: "" }, cube);
+  const outLab = W.bb({ x: 140, y: 0, z: 246, cls: "hide", html: "" });
+  // results board
+  W.box({ x: 610, y: -20, w: 600, d: 10, h: 250, c: "#EDEAF5" });
+  const row = (cells, c, z, hide) => W.box({ x: 610, y: 0, z, w: 576, d: 14, h: 46, c, cls: hide ? "hide" : "", front: `<div class="row4">${cells.map((t) => `<span>${t}</span>`).join("")}</div>` });
+  row(["Order", "Should pay", "Program says", "Correct?"], "#6B6680", 186);
+  const rows = TESTS.map((t, i) => row([t[0], t[1], t[2], t[1] === t[2] ? "yes" : "NO"], t[1] === t[2] ? "#1B7F5A" : "#AC3B2A", 130 - i * 56, true));
+  // the symbol: > against >=
+  const sym = [
+    W.box({ x: -210, y: 190, w: 140, d: 40, h: 104, c: "#AC3B2A", cls: "hide", front: `<div class="ftxt" style="font:700 60px var(--f-mono)">&gt;</div>` }),
+    W.box({ x: 210, y: 190, w: 140, d: 40, h: 104, c: "#1B7F5A", cls: "hide", front: `<div class="ftxt" style="font:700 60px var(--f-mono)">&gt;=</div>` })
+  ];
+  const symSay = [
+    W.bb({ x: -210, y: 190, z: 124, cls: "hide", html: `<span class="say lg bad">&gt; means "more than"<i>What the AI wrote.</i></span>` }),
+    W.bb({ x: 230, y: 190, z: 124, cls: "hide", html: `<span class="say lg good">"2000 or more" is &gt;=<i>What the rule said.</i></span>` })
+  ];
+  // the boundary: a number line with the rule's number on it
+  const XV = (v) => 150 + (v - 2000) * 0.5;
+  const ruler = W.grp(0, 0, 0, "hide");
+  W.plate(XV(1500) - 10, 400, 500, 130, "zone", "Rs 150 delivery", ruler);
+  W.plate(XV(2500) + 10, 400, 500, 130, "zone", "Free delivery", ruler);
+  W.strip(XV(1000), 380, XV(3000), 380, { cls: "lane", w: 16, parent: ruler });
+  W.strip(XV(2000), 330, XV(2000), 466, { w: 8, cls: "red", parent: ruler });
+  W.bb({ x: XV(2000), y: 330, z: 120, html: `<span class="lab xl bad">2000: the exact number in the rule</span>` }, ruler);
+  [[1500, "#1B7F5A", "1500 ✓"], [2500, "#1B7F5A", "2500 ✓"], [2000, "#AC3B2A", "2000 ✗"]].forEach((m) => {
+    W.box({ x: XV(m[0]), y: 372, w: 44, d: 34, h: 34, c: m[1] }, ruler);
+    W.bb({ x: XV(m[0]), y: 372, z: 46, html: `<span class="lab xl ${m[0] === 2000 ? "bad" : "good"}">${m[2]}</span>` }, ruler);
+  });
+  const caps = [
+    `We asked an AI for the delivery program with a vague request. It ran without errors. Is it right?`,
+    `Test 1: an order of 1500 should pay 1650. The program says 1650. Correct.`,
+    `Test 2: an order of 2500 should pay 2500. The program says 2500. Correct.`,
+    `Test 3: an order of 2000 should pay 2000. The program says 2150. Wrong.`,
+    `> means "more than". The rule said "2000 or more", which is >=. One symbol.`,
+    `The test exactly on the boundary found it. Testing 1500 and 2500 alone would never have caught it.`,
+    `Code that runs is not code that is right. Always test the boundary: the exact number in the rule.`
+  ];
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    rows.forEach((r, i) => W.show(r, step >= i + 1));
+    const t = step >= 1 && step <= 3 ? TESTS[step - 1] : null;
+    W.show(cube, !!t); W.show(outLab, !!t);
+    if (t) {
+      cubeLab.in.innerHTML = `<span class="pk xl">Order: ${t[0]}</span>`;
+      outLab.in.innerHTML = `<span class="pk xl" style="background:#241C3B">Total: ${t[2]}</span>`;
+      W.put(cube, -370, 80, 0);
+      W.fly(cube, [[-300, 40, 200], [-130, 0, 236]], 1300, fwd, 300);
+      if (fwd) { W.show(outLab, false); W.show(rows[step - 1], false); W.later(() => { W.show(outLab, true); W.show(rows[step - 1], true); }, 1900); }
+    }
+    blk.classList.toggle("hl2", step >= 3);
+    sym.forEach((b) => W.show(b, step === 4)); symSay.forEach((b) => W.show(b, step === 4));
+    W.show(ruler, step >= 5);
+    W.show(machLab, step === 0 || step >= 5);
+    if (step === 0) W.cam({ x: 0, y: 0, s: 1.12, rz: 6, rx: 62, py: 165 });
+    else if (step <= 3) W.cam({ x: 230, y: 0, s: .86, rz: 2, py: 120 });
+    else if (step === 4) W.cam({ x: 20, y: 90, s: 1.12, rz: 4, rx: 60, py: 120 });
+    else if (step === 5) W.cam({ x: 150, y: 330, s: 1.08, rz: 6, py: 70 });
+    else W.cam({ x: 240, y: 150, s: .66, rz: 10, py: 80 });
+    return { cap: caps[step], ck: step === 3 || step === 4 ? "bad" : step === 5 ? "warn" : step === 6 ? "good" : step === 0 ? "" : "good" };
+  } };
+};
+
+// Practice: the AI's late-fine program, on a board in the library.
+S.p6 = (root) => {
+  const W = World(root, VP);
+  W.ground(-420, -360, 900, 720);
+  // bookshelf
+  const shelf = W.grp(0, -170, 0);
+  W.box({ w: 480, d: 60, h: 12, c: "#8E6A4A" }, shelf);
+  W.box({ z: 100, w: 480, d: 60, h: 10, c: "#8E6A4A" }, shelf);
+  const cols = ["#AC3B2A", "#1B7F5A", "#4B2E83", "#C9761F", "#6E52B5", "#1976D2", "#AC3B2A", "#1B7F5A", "#C9761F", "#4B2E83", "#6E52B5", "#1976D2"];
+  cols.forEach((c, i) => { W.box({ x: -210 + i * 38, z: 12, w: 30, d: 44, h: 76 + (i % 3) * 6, c }, shelf); if (i < 10) W.box({ x: -200 + i * 40, z: 110, w: 32, d: 44, h: 70 + (i % 2) * 8, c: cols[(i + 4) % cols.length] }, shelf); });
+  // the AI's program
+  [-200, 200].forEach((x) => W.box({ x, y: 30, w: 10, d: 10, h: 40, c: "#8E88A6" }));
+  W.box({ x: 0, y: 30, z: 40, w: 470, d: 16, h: 124, c: "#241C3B", front: codeLines([`days = int(input("Days late: "))`, "fine = days * 100", `print("Fine: Rs", fine)`]) });
+  W.bb({ x: 0, y: 30, z: 186, html: `<span class="lab big">What the AI wrote</span>` });
+  // a late book and an empty fine slip
+  W.box({ x: -150, y: 190, w: 120, d: 84, h: 26, c: "#AC3B2A", top: `<div class="ftxt" style="font-size:19px">Book</div>` });
+  W.bb({ x: -150, y: 190, z: 40, html: `<span class="lab warn">Days late: ?</span>` });
+  W.box({ x: 150, y: 190, w: 190, d: 20, h: 60, c: "#C9761F", front: `<div class="ftxt" style="font-size:24px">Fine: Rs ?</div>` });
+  W.cam({ x: 0, y: 20, s: 1.0, rz: 6, px: 290, py: 100 }, true);
+  el(root, "ov card", `<h4>The library's rule</h4>A late book costs Rs 100 for each day late, but the fine is never more than Rs 1000. A book returned on time pays nothing.
+    <div class="lbl">Your task</div><ol><li>Write four test cases: days late and the fine the RULE says.</li><li>Work out what the PROGRAM gives for each.</li><li>Find a case where they disagree.</li><li>Say in plain English what the AI forgot.</li></ol>`).style.cssText = "left:64px;top:128px;width:520px;";
+  el(root, "timebar", "Time: 10 minutes. Pairs. Paper is enough; a laptop is allowed.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: rule against program as pairs of bars, with the Rs 1000 maximum as a beam behind them.
+S.s6 = (root) => {
+  const W = World(root, VP);
+  W.ground(-460, -280, 1900, 640);
+  const K = 0.2;
+  const TESTS = [
+    { d: 0, rule: 0, prog: 0, why: "On time" },
+    { d: 3, rule: 300, prog: 300, why: "An ordinary case" },
+    { d: 10, rule: 1000, prog: 1000, why: "Exactly at the maximum" },
+    { d: 15, rule: 1000, prog: 1500, why: "Above the maximum" }
+  ];
+  W.box({ x: 510, y: 40, z: 1000 * K - 3, w: 1440, d: 6, h: 6, c: "#AC3B2A" });
+  const maxLab = W.bb({ x: 170, y: 40, z: 1000 * K + 14, html: `<span class="lab bad">Maximum: Rs 1000</span>` });
+  const lg = W.grp(-330, 0, 0);
+  W.box({ y: -20, w: 170, d: 40, h: 46, c: "#1B7F5A", front: `<div class="ftxt" style="font-size:20px">Rule says</div>` }, lg);
+  W.box({ y: 60, w: 170, d: 40, h: 46, c: "#6E52B5", front: `<div class="ftxt" style="font-size:20px">Program gives</div>` }, lg);
+  TESTS.forEach((t, i) => {
+    t.x = i * 340;
+    t.g = W.grp(t.x, 0, 0, "hide");
+    t.rb = W.box({ x: -46, w: 80, d: 60, h: 1000 * K, c: "#1B7F5A" }, t.g);
+    t.pb = W.box({ x: 46, w: 80, d: 60, h: 1500 * K, c: t.rule === t.prog ? "#6E52B5" : "#AC3B2A" }, t.g);
+    W.grow(t.rb, t.rule / 1000); W.grow(t.pb, t.prog / 1500);
+    W.plate(0, 96, 250, 56, "", `${t.d} days late`, t.g);
+    const ok = t.rule === t.prog;
+    t.say = W.bb({ x: t.x, y: 0, z: Math.max(t.rule, t.prog, 1000) * K + 30, cls: "hide", html: `<span class="say lg xw ${ok ? "good" : "bad"}">Rule says Rs ${t.rule} · Program gives Rs ${t.prog}<i>${ok ? "yes" : "NO"} · ${t.why}</i></span>` });
+  });
+  const T4 = TESTS[3];
+  const forgot = W.bb({ x: T4.x, y: 0, z: 330, cls: "hide", html: `<span class="say lg xw bad">What the AI forgot: the maximum.<i>The program never checks whether the fine has gone past Rs 1000.</i></span>` });
+  const fix = W.bb({ x: T4.x, y: 0, z: 240, cls: "hide", html: `<span class="say lg xw good">The fix, in plain English<i>After working out days × 100, if the fine is more than 1000, set it to 1000.</i></span>` });
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const tab = el(root, "ov card hide", `<table class="ptab"><tr><th>Days late</th><th>Rule says</th><th>Program gives</th><th>Correct?</th><th>Why test this</th></tr>${TESTS.map((t) => `<tr><td>${t.d}</td><td>Rs ${t.rule}</td><td>Rs ${t.prog}</td><td class="${t.rule === t.prog ? "ok" : "no"}">${t.rule === t.prog ? "yes" : "NO"}</td><td>${t.why}</td></tr>`).join("")}</table>`);
+  tab.style.cssText = "left:64px;top:126px;width:1152px;";
+  const cF = el(root, "ov card red hide", `<h4>What the AI forgot</h4>The maximum. The program never checks whether the fine has gone past Rs 1000.`);
+  cF.style.cssText = "left:64px;top:392px;width:560px;transition-delay:200ms;";
+  const cX = el(root, "ov card green hide", `<h4>The fix, in plain English</h4>After working out days × 100, if the fine is more than 1000, set it to 1000.`);
+  cX.style.cssText = "left:656px;top:392px;width:560px;transition-delay:400ms;";
+  const caps = [
+    `0 days late: the rule says Rs 0 and the program gives Rs 0. Correct. This tests a book returned on time.`,
+    `3 days late: the rule says Rs 300, the program gives Rs 300. Correct. An ordinary case.`,
+    `10 days late: the rule says Rs 1000, the program gives Rs 1000. Correct. Exactly at the maximum.`,
+    `15 days late: the rule says Rs 1000, but the program gives Rs 1500. Wrong. Above the maximum.`,
+    `What the AI forgot: the maximum. The program never checks whether the fine has gone past Rs 1000.`,
+    `The fix, in plain English: after working out days × 100, if the fine is more than 1000, set it to 1000.`,
+    `Tests of 0, 3 and 10 days all pass. Only a test past the limit shows the bug.`
+  ];
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    TESTS.forEach((t, i) => {
+      W.show(t.g, step >= i);
+      W.show(t.say, step === i);
+     W.grow(t.rb, t.rule / 1000);
+      if (step === i && fwd) { W.grow(t.rb, 0.001); W.grow(t.pb, 0.001); W.later(() => { W.grow(t.rb, t.rule / 1000); W.grow(t.pb, t.prog / 1500); }, 400); }
+      else W.grow(t.pb, (i === 3 && step >= 5 ? 1000 : t.prog) / 1500);
+    });
+    TESTS.forEach((t, i) => t.g.classList.toggle("dim", (step <= 3 && i < step) || ((step === 4 || step === 5) && i !== 3)));
+    maxLab.style.setProperty("--p", `translate3d(${[170, 170, 390, 1250, 1250, 1250, 170][step]}px,40px,${step <= 2 || step === 6 ? 150 : 1000 * K + 14}px)`);
+    W.show(forgot, step === 4); W.show(fix, step === 5);
+    if (step === 5 && fwd) { W.grow(T4.pb, 1); W.later(() => W.grow(T4.pb, 1000 / 1500), 700); }
+    W.show(veil, step === 6); W.show(tab, step === 6); W.show(cF, step === 6); W.show(cX, step === 6);
+    if (step <= 2) W.cam({ x: TESTS[step].x - (step === 0 ? 120 : 0), y: 0, s: 1.1, rz: 8, py: 130 });
+    else if (step <= 5) W.cam({ x: T4.x, y: 0, s: 1.0, rz: 8, py: 150 });
+    else W.cam({ x: 400, y: 0, s: .6, rz: 10, py: 110 });
+    return { cap: caps[step], ck: step === 3 || step === 4 ? "bad" : step === 6 ? "warn" : "good" };
+  } };
+};
+
+// Closing: after three weeks, six things you can already do, placed on a two-row shelf one at a time.
+S.closing = (root) => {
+  const W = World(root, VP);
+  W.ground(-460, -340, 1900, 700);
+  const ITEMS = [
+    "Name the five parts of ICT and find all five inside any everyday action",
+    "Weigh what a technology gives against what it costs, and who it leaves out",
+    "Explain processor, RAM and storage, and work out whether files will fit",
+    "Say what an operating system does, and judge an app's permission requests",
+    "Write an algorithm as steps, a flowchart, or pseudocode",
+    "Test a program written by AI, and find the input where it goes wrong"
+  ];
+  const COLS = ["#4B2E83", "#4B2E83", "#6E52B5", "#6E52B5", "#1B7F5A", "#1B7F5A"];
+  const BW = 310, GAP = 24, XS = [0, BW + GAP, 2 * (BW + GAP)], ZB = 200, YB = -130;
+  W.box({ x: XS[1], y: YB, w: 3 * BW + 2 * GAP + 30, d: 90, h: ZB, c: "#D9CEF2" });
+  W.strip(-380, 190, 1300, 190, { cls: "lane", w: 60 });
+  const home = ITEMS.map((t, i) => [XS[i % 3], i < 3 ? YB : 0, i < 3 ? ZB : 0]);
+  const blocks = ITEMS.map((t, i) => W.box({ x: home[i][0], y: home[i][1], z: home[i][2], w: BW, d: 60, h: 160, c: COLS[i], cls: "nt hide", front: `<div class="item">${t}</div>`, top: `<div class="num"><b>${i + 1}</b></div>` }));
+  const sign = W.board(1090, -40, `<div style="line-height:1.2"><b style="font-size:36px">Next</b><br>How the internet actually moves your message<br>How websites are built<br>How mobile apps are made</div>`, { w: 420, h: 236, pole: 90, c: "#1B7F5A", fs: 28 });
+  sign.classList.add("hide");
+  const me = W.box({ x: -300, y: 190, z: 6, w: 34, d: 24, h: 62, c: "#C9761F", cls: "nt" });
+  W.bb({ x: 17, y: 12, z: 74, html: `<span class="lab xl">You</span>` }, me);
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    blocks.forEach((b, i) => {
+      W.show(b, step >= i);
+      b.classList.toggle("dim", step <= 5 && i < step);
+      const h = home[i];
+      if (step === i && fwd) { W.put(b, h[0], h[1], h[2] + 260); W.fly(b, [[h[0], h[1], h[2]]], 900, true, 150); }
+      else W.put(b, h[0], h[1], h[2]);
+    });
+    W.show(sign, step === 6); W.show(me, step === 6);
+    if (step === 6) { W.put(me, -300, 190, 6); W.fly(me, [[930, 190, 6]], 2200, fwd, 400); if (!fwd) W.put(me, 930, 190, 6); }
+    else W.put(me, -300, 190, 6);
+    if (step <= 5) { const h = home[step]; W.cam(step < 3 ? { x: h[0], y: -60, s: 1.05, rz: 6, py: 200 } : { x: h[0], y: -50, s: 1.0, rz: 6, py: 150 }); return { cap: ITEMS[step] + "." }; }
+    W.cam({ x: 560, y: -10, s: .7, rz: 4, py: 110 });
+    return { cap: "Next: how the internet actually moves your message, how websites are built, and how mobile apps are made.", ck: "good" };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 3 · Lecture 2",
+  foot: "Applications of ICT · Week 3 · Lecture 2",
+  slides: [
+    { type: "cover", scene: "cover", k: "WEEK 3 · LECTURE 2", t: "Programs in the AI era", sub: "AI can write the code. Someone still has to check it.", badge: "Applications of ICT · BS Computer Science · Semester 1",
+      notes: `Aim: students see that a program is an algorithm written in a language a computer can run; that AI now writes much of that code; and that their job is to specify the problem and test the answer.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
+    { scene: "prog", k: "WEEK 3 · LECTURE 2", t: "From algorithm to program",
+      notes: `Students do not need to learn Python syntax here; that is next semester. Read the program aloud line by line and point at each line's match in the pseudocode.\n\nIf you have a projector and internet, run it in Google Colab and change the order to 2500.\n\nThe 3D lights up each pseudocode line together with its Python line. The gap in the Python wall is END IF: Python has no such line, the indented lines show what belongs to the IF. On the run step, ask the class for the total before it appears (1650). With the order changed to 2500, the program prints Total: 2500.` },
+    { scene: "aiwrites", k: "WEEK 3 · LECTURE 2", t: "What changed: AI writes code now",
+      notes: `Be honest with students: tools like ChatGPT, Claude and Copilot really do write working code from a plain-English request. This changes what a programmer spends time on.\n\nThe weak request on the left is how most beginners start. Run both live if you can; the strong one comes back right first time far more often.\n\nIn the 3D, the three question blocks over the AI are the guesses the weak request leaves open. When the strong request arrives they turn green: nothing is left to guess.` },
+    { scene: "test", k: "WEEK 3 · LECTURE 2", t: "Trust, but test",
+      notes: `This is exactly the mistake many students made in Problem 5, now made by an AI. One symbol: > instead of >=.\n\nThe tests on the right find it in seconds. Notice which test found it: the one exactly on the boundary. Testing 1500 and 2500 alone would never have caught it.\n\nThis habit - test the boundary - is the most useful thing in this lecture.\n\nBefore each test drops into the program, ask the class what the customer should pay. The results board fills one row per test.` },
+    { type: "practice", scene: "p6", k: "PRACTICE", t: "Problem 6 · Check the AI's late fine",
+      notes: `Students do not need to read Python fluently to do this: the one line that matters is fine = days * 100, and they can work it out by hand.\n\nThe missing rule is the maximum. Students who test only 3 and 10 days will say the program is correct. Only a test above 10 days reveals it.` },
+    { type: "solution", scene: "s6", k: "SOLUTION", t: "Problem 6 · The forgotten maximum",
+      notes: `Ask which pairs found the failure and which test found it. Then ask the pairs who did not find it what they tested. Almost always: only small numbers.\n\nThe fix in plain English is the important part. Students are not expected to write the Python fix; next semester they will. Today they need to say what is wrong and which test proves it.\n\nIn the 3D, green bars are what the rule says and violet bars what the program gives; the red beam is the Rs 1000 maximum. Only the 15-day bar goes through the beam. On the fix step it drops back to the beam: with the fix, 15 days gives Rs 1000.` },
+    { scene: "closing", k: "AFTER THREE WEEKS", t: "What you can already do",
+      notes: `Read the list aloud. Three weeks ago, for many students, a phone was something that simply worked. Now they can open it up and explain the parts.\n\nSet up Week 4: we traced the WhatsApp message to 'the internet'. Next week we open that box too.\n\nEach click places one block on the shelf. The colours follow the weeks: Week 1 dark violet, Week 2 light violet, Week 3 green.` }
+  ]
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 4 · Lecture 2 · What happens when you open daraz.pk (3D)</title>
+<!--
+  AICT · Week 4 · Lecture 2 · What happens when you open daraz.pk (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen, N = speaker notes.
+  Drag any 3D scene with the mouse to look at it from another side.
+  Built from src/w4l2.js by src/build.py. Edit the source, not this file.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen. Drag a 3D scene with the mouse to turn it.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  const notesEl = document.getElementById("notes");
+  document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    const h = full ? window.innerHeight : w * 720 / 1280;
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+    else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 4 · Lecture 2 · What happens when you open daraz.pk (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, shade, COL, tagsHTML, css } = window.AICT;
+// Point the camera and keep labels readable: when the camera zooms out, labels grow by the same factor.
+const cam = (W, c, inst) => { W.cam(c, inst); W.vp.style.setProperty("--ls", String(Math.min(2.4, Math.max(1, (c.ls || 1.06) / (c.s || 1))))); };
+
+css(`
+.vp .bb > .in { zoom: var(--ls, 1); }
+.strip { transition: opacity 500ms; }
+.strip.hide { opacity: 0; }
+.strip.air { background: repeating-linear-gradient(90deg, #B4A2E3 0 10px, transparent 10px 20px); }
+.strip.air.on { background: repeating-linear-gradient(90deg, var(--network) 0 10px, transparent 10px 20px); background-size: 20px 100%; animation: w4flow .6s linear infinite; }
+@keyframes w4flow { to { background-position: 20px 0; } }
+.plate.hide { opacity: 0; }
+.plate.mark { background: #fff; border: 3px solid var(--vio); border-radius: 10px; font-size: 17px; letter-spacing: .04em; text-transform: none; align-items: center; padding: 2px; }
+.plate.mark.good { border-color: var(--green); color: var(--green); }
+.plate.mark.bad { border-color: var(--red); color: var(--red); }
+.plate.mark.warn { border-color: var(--amber); color: var(--amber); }
+.say.wide { width: 330px; font-size: 18px; }
+.lab.ip { font-family: var(--f-mono); background: #241C3B; color: #fff; border-color: #241C3B; border-radius: 8px; }
+.pk.open { background: var(--red); }
+.pk.page { background: var(--green); }
+.brw { position: absolute; inset: 0; background: #fff; border-radius: 5px; display: flex; flex-direction: column; gap: 5px; padding: 5px; font: 700 15px var(--f-mono); color: var(--ink); }
+.brw .bar { background: #EDEAF5; border-radius: 4px; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
+.brw .pg { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 14px 1fr 1fr; gap: 4px; }
+.brw .pg b { grid-column: 1 / 4; background: #C9761F; border-radius: 3px; }
+.brw .pg i { background: #F3D9BC; border-radius: 3px; }
+.brw .msg { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 30px var(--f-body); text-align: center; line-height: 1.05; }
+.brw .msg small { font: 700 13px var(--f-body); color: var(--muted); }
+.brw .msg.bad { color: var(--red); }
+.brw .wait { flex: 1; display: flex; align-items: center; justify-content: center; }
+.spin { display: block; width: 26px; height: 26px; border-radius: 50%; border: 4px solid rgb(75 46 131 / .2); border-top-color: var(--vio-d); animation: w4spin 1s linear infinite; }
+@keyframes w4spin { to { transform: rotate(360deg); } }
+.cts { display: flex; flex-direction: column; gap: 6px; }
+.cts div { background: #fff; border-radius: 8px; padding: 6px 10px; font: 700 22px var(--f-body); }
+.row2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; color: #fff; font: 700 22px var(--f-mono); white-space: nowrap; }
+.row2 em { font-style: normal; color: #FFE2B8; }
+.door { position: absolute; left: 50%; bottom: 0; width: 26px; height: 42px; margin-left: -13px; background: #3B3163; border-radius: 3px 3px 0 0; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; }
+.card table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+.card th { text-align: left; font: 700 13px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 4px 8px; border-bottom: 2px solid var(--line); }
+.card td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.card td.u { font: 700 16px var(--f-mono); }
+.card td.l { font-weight: 700; color: var(--vio-d); width: 24px; }
+.card td.blank { border-bottom: 2px dashed #CFC6E6; }
+.card td.ok { color: var(--green); font-weight: 700; white-space: nowrap; }
+.card td.no { color: var(--red); font-weight: 700; white-space: nowrap; }
+.card .rule { margin-top: 10px; font-weight: 700; color: var(--green); }
+`);
+
+const L = (t, fs, cls) => `<span class="lab${cls ? " " + cls : ""}"${fs ? ` style="font-size:${fs}px"` : ""}>${t}</span>`;
+const SAY = (a, b, cls) => `<span class="say${cls ? " " + cls : ""}">${a}${b ? `<i>${b}</i>` : ""}</span>`;
+const PK = (t, cls, fs) => `<span class="pk${cls ? " " + cls : ""}"${fs ? ` style="font-size:${fs}px"` : ""}>${t}</span>`;
+const RINGS = `<div class="rings"><i></i><i></i><i></i></div>`;
+const RACK = `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+const MONO = (t, fs) => `<div class="ftxt" style="font:700 ${fs || 24}px var(--f-mono)">${t}</div>`;
+const LOCKED = PK("🔒 x9#Qf!2k", "lock", 19);
+const PAGE = `<div class="pg"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+const brw = (bar, body) => `<div class="brw"><div class="bar">${bar}</div>${body}</div>`;
+const WAIT = `<div class="wait"><span class="spin"></span></div>`;
+
+// A laptop with a large screen that can show a small browser.
+function lap(W, x, y, o, parent) {
+  o = o || {}; const w = o.w || 200, h = o.h || 124, g = W.grp(x, y, o.z || 0, "", parent);
+  W.box({ y: 46, w, d: 100, h: 8, c: "#B9B3CF" }, g);
+  const s = W.box({ y: -8, z: 8, w, d: 6, h, c: "#3B3163", front: `<div class="scr" style="inset:6px;padding:0"></div>` }, g);
+  g.scr = s.front.firstChild; return g;
+}
+function routerOnTable(W, x, y, parent) {
+  const g = W.grp(x, y, 0, "", parent);
+  W.box({ w: 84, d: 56, h: 40, c: "#B9B3CF" }, g); W.router(0, 0, g, 40); W.bb({ z: 96, html: RINGS }, g);
+  return g;
+}
+function house(W, x, y, o, parent) {
+  o = o || {}; const w = o.w || 150, d = o.d || 100, h = o.h || 90, g = W.grp(x, y, 0, "", parent);
+  W.box({ w, d, h, c: o.c || "#B9A7E0", front: `<div class="door"></div>` }, g);
+  W.box({ z: h, w: w + 16, d: d + 16, h: 14, c: o.roof || "#4B2E83" }, g);
+  return g;
+}
+// Recolour every face of a block (only the background of its faces).
+function recolor(b, c) {
+  const f = Array.from(b.children).filter((e) => e.classList.contains("f"));
+  [shade(c, .25), c, shade(c, -.3), shade(c, -.2), shade(c, -.12)].forEach((bg, i) => { if (f[i]) f[i].style.background = bg; });
+}
+
+// Cover: a laptop asking, a phone book answering, a server sending the page back.
+S.cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  W.strip(-120, 120, 130, -150, { parent: g, cls: "on", w: 12 });
+  const lp = lap(W, -110, 110, { w: 230, h: 140 }, g);
+  lp.scr.innerHTML = brw("🔒 daraz.pk", PAGE);
+  [-60, 10].forEach((dx) => W.box({ x: 140 + dx, y: -170, w: 62, d: 52, h: 140, c: "#2B2347", front: RACK }, g));
+  W.box({ x: 150, y: 40, w: 150, d: 70, h: 26, c: "#C9761F" }, g);
+  W.box({ x: 150, y: 40, z: 28, w: 150, d: 70, h: 26, c: "#C9761F", front: `<div class="ftxt" style="font-size:17px">DNS</div>` }, g);
+  W.box({ x: 20, y: -40, z: 10, w: 48, d: 34, h: 12, c: "#241C3B", top: `<div class="ftxt" style="font-size:18px">🔒</div>` }, g);
+  cam(W, { rx: 60, rz: 0, s: 1, py: 150 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Names for people, numbers for computers: the phone's contacts, then DNS.
+S.dns = (root) => {
+  const W = World(root, VP);
+  W.ground(-360, -440, 2340, 900);
+  W.plate(210, 40, 680, 440, "city", "Your phone's contacts");
+  const zR = W.plate(1060, 40, 760, 440, "city hide", "The internet's contacts: DNS");
+  // left: phone and contacts book
+  W.person(-70, 120, "#4B2E83", "You");
+  const ph = W.phone(60, 130, { w: 130, h: 220, d: 14, big: true });
+  const book = (x, rows, c) => rows.map((r, k) => W.box({ x, y: -50, z: (rows.length - 1 - k) * 46, w: 400, d: 90, h: 42, c, cls: "nt",
+    front: r ? `<div class="row2"><span>${r[0]}</span><span>→</span><em>${r[1]}</em></div>` : MONO("…", 26) }));
+  const cB = book(370, [["Ammi", "0300-1234567"], ["Ali", "0333-7654321"]], "#4B2E83");
+  // right: laptop, DNS book, server
+  const R = W.grp(0, 0, 0, "hide");
+  const lp = lap(W, 790, 130, {}, R);
+  const dB = book(1120, [null, ["daraz.pk", "203.0.113.10"], null], "#C9761F");
+  dB.forEach((b) => b.classList.add("hide"));
+  const srv = W.servers(1570, -60, "", R);
+  const ipLab = W.bb({ x: 1570, y: -60, z: 150, cls: "hide", html: `<span class="lab ip big">203.0.113.10</span>` });
+  const exLab = W.bb({ x: 1120, y: -50, z: 250, cls: "hide", html: L("(an example address)", 21) });
+  const dnsLab = W.bb({ x: 1120, y: -50, z: 250, cls: "hide", html: L("DNS", 26) });
+  const cLab = W.bb({ x: 370, y: -50, z: 112, html: L("Contacts", 24) });
+  const bigLab = W.bb({ x: 720, y: -340, z: 10, cls: "hide", html: L("Names for people, numbers for computers", 40, "good") });
+  const q = W.box({ x: 60, y: 130, z: 230, w: 34, d: 24, h: 22, c: "#C9761F", cls: "nt hide" });
+  const qLab = W.bb({ x: 17, y: 12, z: 28, html: "" }, q);
+  const P = { ph: [60, 130, 230], cb: [370, 10, 200], lp: [790, 120, 150], db: [1120, 10, 250], srv: [1570, -60, 140] };
+  const scrPh = (k) => [`<div class="bub sys">Contacts</div><div class="cts"><div>Ammi</div><div>Ali</div></div>`,
+    `<div class="bub sys">Calling Ammi</div><div class="bub in" style="font-size:19px">0300-1234567</div>`][k];
+  const caps = [
+    `Your phone's contacts: Ammi → 0300-1234567, Ali → 0333-7654321.`,
+    `You tap a name. The phone dials the number. You never type the number.`,
+    `The internet's contacts: DNS. You type a name: daraz.pk.`,
+    `DNS finds the IP address: daraz.pk → 203.0.113.10 (an example address).`,
+    `The browser connects to it.`,
+    `DNS (Domain Name System) is the internet's phone book: names for people, numbers for computers.`
+  ];
+  return { n: 6, W, go(step, fwd) {
+    W.clear();
+    W.show(zR, step >= 2); W.show(R, step >= 2); dB.forEach((b) => W.show(b, step >= 2));
+    W.show(dnsLab, step === 2); W.show(exLab, step === 3 || step === 4); W.show(ipLab, step >= 4); W.show(cLab, step === 0);
+    W.show(bigLab, step === 5);
+    cB.forEach((b) => b.classList.toggle("dim", step >= 2 && step <= 4));
+    // pull the right row out of each book
+    W.put(cB[0], 370, -50, 46); W.put(dB[1], 1120, -50, 46);
+    if (step === 1) W.fly(cB[0], [[370, 10, 130]], 700, fwd, 1300);
+    else if (step >= 2) W.put(cB[0], 370, 10, 130);
+    if (step === 3) W.fly(dB[1], [[1120, 10, 176]], 700, fwd, 1300);
+    else if (step >= 4) W.put(dB[1], 1120, 10, 176);
+    ph.scr.innerHTML = scrPh(step >= 1 && !(step === 1 && fwd) ? 1 : 0);
+    lp.scr.innerHTML = brw(step >= 2 ? "daraz.pk" : "", step >= 4 && !(step === 4 && fwd) ? PAGE : WAIT);
+    // the travelling question and answer
+    W.show(q, (step === 1 || step >= 3 && step <= 4));
+    if (step === 1) {
+      qLab.in.innerHTML = PK("Ammi"); W.put(q, ...P.ph);
+      if (fwd) { W.fly(q, [P.cb], 1200, true, 100); W.later(() => { qLab.in.innerHTML = PK("0300-1234567", "page"); W.fly(q, [P.ph], 1200, true, 0); }, 2100); W.later(() => { W.show(q, false); ph.scr.innerHTML = scrPh(1); }, 3400); }
+      else W.show(q, false);
+    }
+    if (step === 3) {
+      qLab.in.innerHTML = PK("daraz.pk?"); W.put(q, ...P.lp);
+      if (fwd) { W.fly(q, [P.db], 1200, true, 100); W.later(() => { qLab.in.innerHTML = PK("203.0.113.10", "page"); W.fly(q, [P.lp], 1200, true, 0); }, 2100); }
+      else qLab.in.innerHTML = PK("203.0.113.10", "page");
+    }
+    if (step === 4) {
+      qLab.in.innerHTML = PK("to 203.0.113.10"); W.put(q, ...P.lp);
+      W.fly(q, [[1350, 60, 60], P.srv], 2000, fwd, 300);
+      if (fwd) W.later(() => { W.show(q, false); lp.scr.innerHTML = brw("daraz.pk", PAGE); }, 2600); else W.show(q, false);
+    }
+    cam(W, [{ x: 200, y: 20, s: 1.0, py: 150 }, { x: 200, y: 20, s: 1.0, py: 150 }, { x: 1120, y: 20, s: .85, py: 160 }, { x: 1120, y: 20, s: .85, py: 160 },
+      { x: 1180, y: 20, s: .86, py: 150 }, { x: 720, y: -20, s: .52, rz: 10, py: 90 }][step]);
+    return { cap: caps[step], ck: step === 5 ? "good" : "" };
+  } };
+};
+
+// Client and server: the customer orders, the kitchen answers.
+S.client = (root) => {
+  const W = World(root, VP);
+  W.ground(-360, -440, 1900, 920);
+  W.plate(90, 40, 460, 420, "city", "Restaurant");
+  W.plate(1100, 40, 480, 420, "city", "Kitchen");
+  W.box({ x: 640, y: -30, w: 60, d: 300, h: 80, c: "#C8A06A" });
+  W.person(-60, 110, "#AC3B2A", "");
+  W.box({ x: 110, y: 90, w: 240, d: 150, h: 54, c: "#B9B3CF" });
+  const lp = lap(W, 110, 70, { z: 54 });
+  const srv = W.servers(1100, -40, "");
+  const cLab = W.bb({ x: -60, y: 110, z: 104, html: L("Client", 30) });
+  const sLab = W.bb({ x: 1100, y: -40, z: 150, html: L("Server", 30) });
+  const cSay = W.bb({ x: 40, y: 90, z: 280, cls: "hide", html: SAY("Your browser or app. It asks for things.", "Like a customer ordering in a restaurant.") });
+  const sSay = W.bb({ x: 1100, y: -40, z: 200, cls: "hide", html: SAY("A computer that is always on, waiting for requests and answering them.", "Like the kitchen.") });
+  const brk = W.bb({ x: 1100, y: -40, z: 150, cls: "hide", html: L("Server ✕", 30, "bad") });
+  const req = W.box({ x: 110, y: 40, z: 150, w: 40, d: 28, h: 22, c: "#6E52B5", cls: "nt hide" });
+  const reqLab = W.bb({ x: 20, y: 14, z: 30, html: "" }, req);
+  const res = W.box({ x: 1100, y: -40, z: 150, w: 40, d: 28, h: 22, c: "#1B7F5A", cls: "nt hide" });
+  const resLab = W.bb({ x: 20, y: 14, z: 30, html: "" }, res);
+  const codes = [
+    { c: "200", say: "OK, here it is", when: "Almost every time (you never notice)", col: "#1B7F5A", cls: "good" },
+    { c: "404", say: "That page does not exist", when: "A mistyped or deleted link", col: "#C9761F", cls: "warn" },
+    { c: "500", say: "Something broke on my side", when: "The server itself has a problem", col: "#AC3B2A", cls: "bad" }
+  ];
+  codes.forEach((o, i) => {
+    o.b = W.box({ x: 360 + i * 280, y: 250, w: 150, d: 40, h: 80, c: o.col, cls: "hide", front: MONO(o.c, 46), top: MONO(o.c, 30) });
+    o.s = W.bb({ x: 360 + i * 280, y: 250, z: 100, cls: "hide", html: SAY(o.say, o.when, o.cls) });
+  });
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const tbl = el(root, "ov card hide", `<h4>The server's answer comes with a code</h4><table><tr><th>Code</th><th>What the server is saying</th><th>When you see it</th></tr>
+    ${codes.map((o) => `<tr><td class="u">${o.c}</td><td>${o.say}</td><td>${o.when}</td></tr>`).join("")}</table>`);
+  tbl.style.cssText = "left:64px;top:150px;width:1152px;";
+  const P = { lp: [150, 40, 150], mid: [640, 20, 140], srv: [960, 60, 20] };
+  const scr = [brw("", WAIT), brw("", PAGE), brw("", `<div class="msg">404<small>That page does not exist</small></div>`), brw("", `<div class="msg bad">500<small>Something broke</small></div>`)];
+  const caps = [
+    `Client: your browser or app. It asks for things. Like a customer ordering in a restaurant.`,
+    `Server: a computer that is always on, waiting for requests and answering them. Like the kitchen.`,
+    `Request: "send me the home page".`,
+    `Response: the page, or an error code.`,
+    `200: OK, here it is. You see it almost every time (you never notice).`,
+    `404: that page does not exist. You see it after a mistyped or deleted link.`,
+    `500: something broke on my side. The server itself has a problem.`,
+    `The client asks. The server answers with the page, or an error code.`
+  ];
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    W.show(cSay, step === 0); W.show(sSay, step === 1); W.show(brk, step === 6); W.show(sLab, step !== 1 && step !== 6);
+    codes.forEach((o, i) => { W.show(o.b, step >= 4); W.show(o.s, step === i + 4); o.b.classList.toggle("dim", step >= 4 && step <= 6 && step !== i + 4); });
+    const code = step >= 4 && step <= 6 ? codes[step - 4] : null;
+    reqLab.in.innerHTML = PK(step === 5 ? "send me a deleted page" : `send me the home page`, "", 17);
+    resLab.in.innerHTML = code ? PK(`${code.c} ${code.say}`, code.cls === "good" ? "page" : "open", 17) : PK("the page, or an error code", "page", 17);
+    // request out
+    const ask = step === 2 || (step >= 4 && step <= 6);
+    W.show(req, step === 2 || (ask && fwd));
+    W.put(req, ...P.lp);
+    if (ask) W.fly(req, [P.mid, P.srv], 1800, fwd, 400);
+    if (ask && fwd && step !== 2) W.later(() => W.show(req, false), 2300);
+    // response back
+    const ans = step === 3 || (step >= 4 && step <= 6);
+    W.show(res, ans && !(fwd && step >= 4));
+    W.put(res, ...P.srv);
+    if (ans) W.fly(res, [P.mid, P.lp], 1800, fwd, step === 3 ? 400 : 2400);
+    if (fwd && step >= 4 && step <= 6) W.later(() => W.show(res, true), 2300);
+    const s = step <= 2 ? 0 : step === 5 ? 2 : step === 6 ? 3 : 1;
+    lp.scr.innerHTML = scr[step >= 3 && fwd && step <= 6 ? 0 : s];
+    if (fwd && step >= 3 && step <= 6) W.later(() => { lp.scr.innerHTML = scr[s]; }, step === 3 ? 2300 : 4300);
+    W.show(veil, step === 7); W.show(tbl, step === 7);
+    cam(W, [{ x: 80, y: 40, s: 1.1, py: 160 }, { x: 1070, y: 0, s: 1.1, py: 150 }, { x: 600, y: 0, s: .74, py: 120 }, { x: 600, y: 0, s: .74, py: 120 },
+      { x: 610, y: 70, s: .7, py: 110 }, { x: 610, y: 70, s: .7, py: 110 }, { x: 610, y: 70, s: .7, py: 110 }, { x: 600, y: 60, s: .6, py: 100 }][step]);
+    return { cap: caps[step], ck: step === 4 || step === 7 ? "good" : step === 5 ? "warn" : step === 6 ? "bad" : "" };
+  } };
+};
+
+// TRACE IT: Ayesha opens daraz.pk.
+S.trace = (root) => {
+  const W = World(root, VP);
+  W.ground(-340, -460, 1960, 820);
+  W.plate(30, 60, 440, 300, "city", "");
+  const ay = W.person(-120, 70, "#AC3B2A", "Ayesha");
+  const lp = lap(W, 40, 60);
+  const rt = routerOnTable(W, 250, -60);
+  W.box({ x: 500, y: -40, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 800, y: -40, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  W.plate(650, 40, 360, 60, "small", "The internet");
+  const dns = W.db(500, -290, ["…", "daraz.pk → 203.0.113.10", "…"], { w: 330, d: 80, fs: 20 });
+  const dnsLab = W.bb({ x: 500, y: -290, z: 120, html: L("DNS", 24) });
+  const srv = W.servers(1060, -140, "Daraz's server");
+  const ipLab = W.bb({ x: 1060, y: -140, z: 192, cls: "hide", html: `<span class="lab ip">203.0.113.10</span>` });
+  const db = W.db(1300, -40, ["prices", "products"], { w: 150, d: 100 });
+  const dbLab = W.bb({ x: 1300, y: -40, z: 80, html: L("Database", 22) });
+  const cs = [W.strip(40, 10, 250, -60, { cls: "air" }), W.strip(250, -60, 500, -40), W.strip(500, -40, 500, -250), W.strip(500, -40, 800, -40), W.strip(800, -40, 1060, -90), W.strip(1060, -90, 1300, -40)];
+  const cables = (on) => cs.forEach((c, i) => c.classList.toggle("on", on.includes(i)));
+  const note = W.bb({ x: 1300, y: -40, z: 130, cls: "hide", html: SAY("Searching the database", "today's products and prices") });
+  const q = W.box({ x: 40, y: 0, z: 150, w: 34, d: 24, h: 22, c: "#C9761F", cls: "nt hide" });
+  const qLab = W.bb({ x: 17, y: 12, z: 28, html: "" }, q);
+  const mk = (c, t) => { const b = W.box({ x: 40, y: 0, z: 150, w: 30, d: 22, h: 20, c, cls: "nt hide" }); W.bb({ x: 15, y: 11, z: 26, html: t }, b); return b; };
+  const rq = [1, 2, 3].map((i) => mk("#241C3B", PK("🔒 #" + i, "lock")));
+  const rs = [1, 2, 3].map((i) => mk("#1B7F5A", PK("🔒 #" + i, "page")));
+  const P = { lp: [40, 0, 150], rt: [250, -60, 100], n1: [500, -40, 22], dns: [500, -290, 120], n2: [800, -40, 22], sF: [1060, -80, 20], sT: [1060, -140, 150], db: [1300, -40, 80] };
+  const atS = (i) => [920 + i * 100, -20, 14], atL = (i) => [-90 + i * 120, 200, 14];
+  const steps = [
+    { cam: "all", cap: `Ayesha types daraz.pk into her browser and presses Enter.` },
+    { cam: "a", cap: `1. She types the address on her laptop.`, tags: ["People", "Device"] },
+    { cam: "dns", cap: `2. DNS looks up the name and finds the server's IP address.`, tags: ["Network", "Software"] },
+    { cam: "net", cap: `3. The browser sends a request to that address over HTTPS, in packets.`, tags: ["Software", "Network"] },
+    { cam: "srv", cap: `4. Daraz's server searches its database for today's products and prices.`, tags: ["Device", "Data"] },
+    { cam: "back", cap: `5. The server sends the page back, also in packets.`, tags: ["Network", "Data"] },
+    { cam: "a", cap: `6. The browser puts it together and draws the page on screen.`, tags: ["Software", "Device"] },
+    { cam: "all", cap: `Six steps, two directions, usually well under a second.`, tags: Object.keys(COL), ck: "good" }
+  ];
+  const cams = { all: { x: 620, y: -80, s: .56, py: 90 }, a: { x: 0, y: 30, s: 1.35, py: 140 }, dns: { x: 320, y: -150, s: .9, py: 150 },
+    net: { x: 700, y: -70, s: .76, py: 130 }, back: { x: 580, y: -40, s: .76, py: 130 }, srv: { x: 1170, y: -90, s: 1.05, py: 150 } };
+  return { n: steps.length, W, go(step, fwd) {
+    W.clear();
+    const st = steps[step];
+    const bar = step === 0 ? "daraz.pk|" : step <= 2 ? "daraz.pk" : "🔒 https://daraz.pk";
+    lp.scr.innerHTML = brw(bar, step >= 7 || (step === 6 && !fwd) ? PAGE : WAIT);
+    rt.classList.toggle("on", step === 2 || step === 3 || step === 5 || step === 7);
+    cables(step === 2 ? [0, 1, 2] : step === 3 ? [0, 1, 3, 4] : step === 4 ? [5] : step === 5 ? [0, 1, 3, 4] : step === 7 ? [0, 1, 2, 3, 4, 5] : []);
+    W.show(note, step === 4); W.show(ipLab, false);
+    W.show(srv.lab, step === 0 || (step >= 3 && step <= 5) || step === 7);
+    srv.lab.in.innerHTML = step >= 2 ? `<span class="lab big">Daraz's server</span> <span class="lab ip">203.0.113.10</span>` : `<span class="lab big">Daraz's server</span>`;
+    dns.slabs.forEach((s, k) => s.classList.toggle("dim", step === 2 && k !== 1));
+    // DNS question
+    W.show(q, step === 2); W.put(q, ...P.lp);
+    if (step === 2) {
+      if (fwd) { qLab.in.innerHTML = PK("daraz.pk?"); W.fly(q, [P.rt, P.n1, P.dns], 2000, true, 300); W.later(() => { qLab.in.innerHTML = PK("203.0.113.10", "page"); W.fly(q, [P.n1, P.rt, P.lp], 2000, true, 0); }, 2700); }
+      else qLab.in.innerHTML = PK("203.0.113.10", "page");
+    }
+    // request packets
+    rq.forEach((b, i) => {
+      W.show(b, step === 3 || step === 4);
+      W.put(b, ...(step === 4 ? atS(i) : P.lp));
+      if (step === 3) W.fly(b, [P.rt, P.n1, P.n2, atS(i)], 3200, fwd, 300 + i * 450);
+    });
+    // response packets
+    rs.forEach((b, i) => {
+      W.show(b, step === 5 || (step === 6 && fwd));
+      W.put(b, ...(step === 6 ? atL(i) : atS(i)));
+      if (step === 5) W.fly(b, [P.n2, P.n1, P.rt, atL(i)], 3200, fwd, 300 + i * 450);
+      if (step === 6 && fwd) W.fly(b, [[P.lp[0], P.lp[1], 100]], 900, true, 500 + i * 250);
+    });
+    if (step === 6 && fwd) W.later(() => { rs.forEach((b) => W.show(b, false)); lp.scr.innerHTML = brw(bar, PAGE); }, 1800);
+    if (step === 4 && fwd) { db.slabs.forEach((s) => s.classList.add("dim")); W.later(() => db.slabs[1].classList.remove("dim"), 900); W.later(() => db.slabs[0].classList.remove("dim"), 1600); }
+    else db.slabs.forEach((s) => s.classList.remove("dim"));
+    W.show(dbLab, step !== 4 && step !== 5); W.show(ay.lab, step !== 3); W.show(dnsLab, true);
+    cam(W, cams[st.cam]);
+    return { cap: st.cap, tags: st.tags, ck: st.ck };
+  } };
+};
+
+// The padlock: a locked or open envelope on the road, and whose house the road leads to.
+S.padlock = (root) => {
+  const W = World(root, VP);
+  W.ground(-420, -480, 1960, 980);
+  W.plate(80, 60, 520, 420, "city", "Café Wi-Fi");
+  const youP = W.person(-110, 70, "#4B2E83", "You");
+  const lp = lap(W, 20, 60);
+  const rt = routerOnTable(W, 250, -90);
+  const spyP = W.person(150, 230, "#3A3A3A", "Someone on the same Wi-Fi");
+  const sniff = W.strip(250, -90, 200, 210, { cls: "air" });
+  W.strip(250, -90, 720, -90, { cls: "lane", w: 46 });
+  W.strip(720, -90, 1180, -260, { cls: "lane", w: 46 });
+  const scamRoad = W.strip(720, -90, 1180, 200, { cls: "lane hide", w: 46 });
+  const hD = house(W, 1260, -280, {});
+  const sD = W.board(1260, -190, "daraz.pk", { w: 230, h: 54, pole: 24, fs: 26, c: "#1B7F5A" });
+  const hS = house(W, 1260, 180, { c: "#B9A7E0" }); hS.classList.add("hide");
+  const sS = W.board(1260, 270, "https://daraz-pk-sale.com", { w: 340, h: 54, pole: 24, fs: 24, c: "#AC3B2A" }); sS.classList.add("hide");
+  const bar = W.board(-160, -170, "", { w: 360, h: 66, pole: 40, fs: 32, c: "#241C3B" });
+  const sLab = W.bb({ x: -160, y: -170, z: 140, cls: "hide", html: L("← the s means secure", 26, "good") });
+  const env = W.box({ x: 20, y: 0, z: 150, w: 52, d: 36, h: 10, c: "#FFFFFF", ct: "#FFFFFF", cls: "nt hide", top: `<div class="ftxt dark" style="font-size:20px">✉</div>` });
+  const envLab = W.bb({ x: 26, y: 18, z: 20, html: "" }, env);
+  const spy = W.bb({ x: 470, y: 250, z: 10, cls: "hide", html: "" });
+  const yesNo = W.bb({ x: 1260, y: 180, z: 130, cls: "hide", html: `${L("padlock: yes", 24, "good")} ${L("Daraz: no", 24, "bad")}` });
+  const notDo = W.bb({ x: 960, y: 60, z: 40, cls: "hide", html: `<span class="say wide bad">It does not prove the site is honest.<i>A scam site can have a padlock too. It only means your connection to that scam is private.</i></span>` });
+  const roadLab = W.bb({ x: 520, y: -90, z: 20, cls: "hide", html: L("🔒 The padlock protects the road", 26, "good") });
+  const whoLab = W.bb({ x: 1120, y: -10, z: 0, cls: "hide", html: L("Only the address tells you whose house", 26, "warn") });
+  const P = { lp: [20, 0, 150], rt: [250, -90, 110], fork: [720, -90, 8], d: [1080, -225, 8], s: [1080, 165, 8], spy: [200, 210, 80] };
+  const caps = [
+    `The padlock: what it does and does not mean. Your password must travel along this road to the server.`,
+    `Real name, but no s: the password travels unscrambled. Someone on the same café Wi-Fi can read it.`,
+    `What HTTPS does: it scrambles (encrypts) everything between your browser and the server. Someone on the same café Wi-Fi cannot read your password or card number.`,
+    `https://   ← the s means secure.`,
+    `What it does not do: it does not prove the site is honest. A scam site can have a padlock too.`,
+    `It only means your connection to that scam is private. https://daraz-pk-sale.com: padlock: yes. Daraz: no.`,
+    `The padlock protects the road. Only the address tells you whose house you are driving to.`
+  ];
+  return { n: 7, W, go(step, fwd) {
+    W.clear();
+    const lock = step >= 2;
+    bar.txt.innerHTML = step === 0 ? "" : lock ? `🔒 http<span style="color:#7CF2B0">s</span>://` : `http://`;
+    W.show(bar, step >= 1 && step <= 3 || step === 6); W.show(sLab, step === 3);
+    lp.scr.innerHTML = brw(step === 0 ? "" : step <= 3 ? (lock ? "🔒 https://daraz.pk" : "http://daraz.pk") : "🔒 https://daraz-pk-sale.com", `<div class="msg" style="font-size:20px">Password<small>••••••••</small></div>`);
+    rt.classList.toggle("on", step >= 1 && step <= 2);
+    sniff.classList.toggle("on", step >= 1 && step <= 2); W.show(sniff, step >= 1 && step <= 2);
+    W.show(spy, step === 1 || step === 2); W.show(spyP.lab, !(step === 1 || step === 2)); W.show(youP.lab, !(step === 1 || step === 2));
+    spy.in.innerHTML = step === 1 ? SAY("Someone on the same café Wi-Fi", "can read your password or card number", "bad") : SAY("Someone on the same café Wi-Fi", "cannot read your password or card number", "good");
+    [scamRoad, hS, sS].forEach((e) => W.show(e, step >= 4));
+    W.show(yesNo, step === 5); W.show(notDo, step === 4);
+    W.show(roadLab, step === 6); W.show(whoLab, step === 6);
+    // the envelope
+    W.show(env, step >= 1 && step <= 5);
+    envLab.in.innerHTML = lock ? LOCKED : PK("password, card number", "open", 19);
+    W.put(env, ...P.lp);
+    if (step === 1 || step === 2) { W.fly(env, [P.rt, P.fork, P.d], 3600, fwd, 500); }
+    if (step === 3) W.put(env, ...P.d);
+    if (step === 4) W.fly(env, [P.rt, P.fork, P.s], 3000, fwd, 500);
+    if (step === 5) W.put(env, ...P.s);
+    cam(W, [{ x: 560, y: 0, s: .55, rz: 10, py: 90 }, { x: 620, y: -10, s: .62, rz: 12, py: 110 }, { x: 620, y: -10, s: .62, rz: 12, py: 110 }, { x: -60, y: -110, s: 1.15, py: 160 },
+      { x: 820, y: 20, s: .66, py: 120 }, { x: 1200, y: 140, s: 1.0, py: 150 }, { x: 600, y: 40, s: .52, rz: 10, py: 80 }][step]);
+    return { cap: caps[step], ck: step === 1 || step === 5 ? "bad" : step === 2 || step === 6 ? "good" : step === 4 ? "warn" : "" };
+  } };
+};
+
+const ADDR = [
+  { l: "A", parts: [["https://", "sok"], ["www.", "x"], ["jazzcash.com.pk", "own"], ["/", "sl"]], safe: true, why: "The real domain, with HTTPS" },
+  { l: "B", parts: [["http://", "sbad"], ["www.", "x"], ["jazzcash.com.pk", "own"], ["/", "sl"], ["login", "x"]], safe: false, why: "Real name, but no s: the password travels unscrambled" },
+  { l: "C", parts: [["https://", "sok"], ["jazzcash.com.pk.", "decoy"], ["free-rewards.net", "ownbad"], ["/", "sl"], ["login", "x"]], safe: false, why: "The owner is free-rewards.net; jazzcash is just a decoy at the front" },
+  { l: "D", parts: [["https://", "sok"], ["jazzcash-reward.com", "ownbad"]], safe: false, why: "A different domain that only looks similar" },
+  { l: "E", parts: [["https://", "sok"], ["www.", "x"], ["daraz.pk", "own"], ["/", "sl"]], safe: true, why: "The real domain, with HTTPS" }
+];
+ADDR.forEach((a) => { a.url = a.parts.map((p) => p[0]).join(""); });
+const urlHTML = (u) => esc(u).replace("jazzcash.com.pk.free", "jazzcash.com.pk.<wbr>free");
+
+// Practice: five doors, five addresses, one password.
+S.practice = (root) => {
+  const W = World(root, VP);
+  W.ground(-240, -320, 1500, 680);
+  W.person(120, 230, "#4B2E83", "");
+  W.box({ x: 190, y: 240, z: 40, w: 60, d: 20, h: 26, c: "#E0A93B", front: `<div class="ftxt dark" style="font-size:15px">🔑</div>` });
+  W.bb({ x: 200, y: 240, z: 76, html: L("your password", 22, "warn") });
+  ADDR.forEach((a, i) => {
+    const x = 160 + i * 220;
+    house(W, x, -60, { w: 150, d: 100, h: 90 });
+    W.box({ x, y: 30, w: 70, d: 40, h: 60, c: "#C9761F", front: MONO(a.l, 34), top: `<div class="ftxt q" style="font-size:38px">?</div>` });
+  });
+  W.strip(0, 200, 1100, 200, { cls: "lane", w: 50 });
+  cam(W, { x: 600, y: 60, s: .58, rz: 8, px: 320, py: 90 }, true);
+  el(root, "ov card", `<h4>For each address: Safe or Not safe to enter your bank or JazzCash password? Give the reason.</h4>
+    <table><tr><th></th><th>Web address</th><th>Safe?</th><th>Reason</th></tr>
+    ${ADDR.map((a) => `<tr><td class="l">${a.l}</td><td class="u">${urlHTML(a.url)}</td><td class="blank" style="width:58px"></td><td class="blank" style="width:74px"></td></tr>`).join("")}</table>`).style.cssText = "left:64px;top:124px;width:560px;";
+  el(root, "timebar", "Time: 8 minutes. Pairs. Paper only.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: each address laid out as blocks; find the first single slash and read leftwards.
+S.solution = (root) => {
+  const W = World(root, VP);
+  W.ground(-260, -440, 1340, 900);
+  const CW = 15.6, rowY = (i) => -300 + i * 150;
+  const COLS = { sok: "#1B7F5A", sbad: "#AC3B2A", own: "#1B7F5A", ownbad: "#AC3B2A", decoy: "#C9761F", x: "#8E88A6", sl: "#4B2E83" };
+  const rows = ADDR.map((a, i) => {
+    const y = rowY(i), r = { a, y, segs: [] };
+    W.box({ x: -70, y, w: 56, d: 40, h: 44, c: "#4B2E83", front: MONO(a.l, 30), top: MONO(a.l, 24) });
+    let x = 0;
+    a.parts.forEach((p) => {
+      const w = Math.round(p[0].length * CW + 14);
+      const b = W.box({ x: x + w / 2, y, w, d: 40, h: 44, c: "#6B6680", cls: "nt", front: `<div class="ftxt" style="font:700 26px var(--f-mono);padding:0;white-space:nowrap">${p[0]}</div>` });
+      b.role = p[1]; b.cx = x + w / 2; b.w = w; r.segs.push(b); x += w + 4;
+    });
+    r.end = x;
+    const own = r.segs.find((b) => b.role.startsWith("own")), sl = r.segs.find((b) => b.role === "sl");
+    r.own = own; r.sl = sl;
+    r.ownPlate = W.plate(own.cx, y + 50, Math.max(own.w, 140), 30, "mark hide " + (own.role === "own" ? "good" : "bad"), "the owner");
+    const dec = r.segs.find((b) => b.role === "decoy");
+    if (dec) r.decPlate = W.plate(dec.cx, y + 50, dec.w, 30, "mark warn hide", "just a decoy");
+    const sch = r.segs[0];
+    r.schPlate = W.plate(sch.cx, y + 50, sch.w + 10, 30, "mark hide " + (sch.role === "sok" ? "good" : "bad"), sch.role === "sok" ? "with s" : "no s");
+    r.pin = W.bb({ x: sl ? sl.cx : r.end + 10, y, z: 54, cls: "hide", html: L(sl ? "first /" : "no / : read from the end", 21, "bad") });
+    r.verdict = W.bb({ x: -70, y, z: 56, cls: "hide", html: L(a.safe ? "Safe" : "Not safe", 23, a.safe ? "good" : "bad") });
+    r.reader = W.box({ x: 0, y: y + 6, z: 48, w: 20, d: 10, h: 10, c: "#AC3B2A", cls: "nt hide" });
+    W.bb({ x: 10, y: 5, z: 14, html: L("← read", 19, "bad") }, r.reader);
+    return r;
+  });
+  const veil = el(root, "ov veil hide"); veil.style.cssText = `left:0;top:${VP.y}px;width:1280px;height:${VP.h}px;`;
+  const tbl = el(root, "ov card hide", `<table><tr><th></th><th>Address</th><th>Safe?</th><th>Why</th></tr>
+    ${ADDR.map((a) => `<tr><td class="l">${a.l}</td><td class="u">${esc(a.url)}</td><td class="${a.safe ? "ok" : "no"}">${a.safe ? "Safe" : "Not safe"}</td><td>${a.why}</td></tr>`).join("")}</table>
+    <div class="rule">Find the first single / after https://. The words just before it, read from the right, are who really owns the site.</div>`);
+  tbl.style.cssText = "left:64px;top:128px;width:1152px;padding:10px 22px 14px;";
+  const rule = `Find the first single / after https://. The words just before it, read from the right, are who really owns the site.`;
+  return { n: 8, W, go(step, fwd) {
+    W.clear();
+    rows.forEach((r, i) => {
+      const done = step === 6 || step === 7 || step >= i + 1, cur = step === i + 1;
+      r.segs.forEach((b) => recolor(b, done ? COLS[b.role] : "#6B6680"));
+      r.segs.forEach((b) => b.classList.toggle("dim", step >= 1 && step <= 5 && !cur));
+      W.put(r.own, r.own.cx, r.y, done ? 14 : 0);
+      W.show(r.ownPlate, done); if (r.decPlate) W.show(r.decPlate, done); W.show(r.schPlate, done);
+      W.show(r.verdict, done); W.show(r.pin, cur);
+      r.verdict.classList.toggle("dim", step >= 1 && step <= 5 && !cur);
+      W.show(r.reader, cur);
+      const from = r.sl ? r.sl.cx : r.end, to = r.own.cx - r.own.w / 2 + 10;
+      W.put(r.reader, from, r.y + 6, 62);
+      if (cur) W.fly(r.reader, [[to, r.y + 6, 62]], 1800, fwd, 700);
+    });
+    W.show(veil, step === 7); W.show(tbl, step === 7);
+    if (step >= 1 && step <= 5) {
+      const r = rows[step - 1], a = r.a;
+      cam(W, { x: 330, y: r.y + 10, s: 1.02, rz: 6, py: 120 });
+      return { cap: `${a.l}. ${a.url} : ${a.safe ? "Safe" : "Not safe"}. ${a.why}.`, ck: a.safe ? "good" : "bad" };
+    }
+    cam(W, { x: 360, y: 0, s: .64, rz: 8, py: 90 });
+    return { cap: step === 0 ? rule : step === 6 ? `Two safe, three not safe. ${rule}` : rule, ck: step === 0 ? "" : "good" };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 4 · Lecture 2",
+  foot: "Applications of ICT · Week 4 · Lecture 2",
+  slides: [
+    { type: "cover", scene: "cover", k: "WEEK 4 · LECTURE 2", t: "What happens when you open daraz.pk", sub: "Names, servers, requests, and the padlock", badge: "Applications of ICT · BS Computer Science · Semester 1",
+      notes: `Aim: students can trace a web page from the typed address to the drawn page, explain DNS and the client-server model, and judge whether a web address is safe to type a password into.\n\nEvery 3D scene can be dragged with the mouse to look at it from another side.` },
+    { scene: "dns", k: "WEEK 4 · LECTURE 2", t: "Names for people, numbers for computers",
+      notes: `The phone contacts analogy is exact: you tap 'Ammi', the phone dials the number stored for that name. You never type the number.\n\nThe address shown is from a range reserved for examples, not Daraz's real one. Real sites have many addresses and they change; that is one more reason we use names.\n\nThe two halves of the scene do the same thing: a name goes into the book and a number comes out. Point at the pulled-out row each time.` },
+    { scene: "client", k: "WEEK 4 · LECTURE 2", t: "Client and server",
+      notes: `The restaurant analogy: the customer (client) orders, the kitchen (server) prepares and sends back. The waiter carries the order both ways - that role returns in Week 6 as the API.\n\nStudents have all seen a 404 page. Now they know it is the server's way of saying 'I received your request, but that page does not exist.'\n\nOn the three code steps the request goes out and the answer comes back with its code. The last click shows the code table for students to copy.` },
+    { scene: "trace", k: "TRACE IT", t: "Opening daraz.pk",
+      notes: `Every step here is something from this week: DNS, packets, client and server, plus a database (Week 7).\n\nThe whole sequence usually takes well under a second. Ask: which step do you think takes longest? (Often the database search or the distance to the server.)\n\nAsk the class to name the tag before you click, as in Week 1. The address 203.0.113.10 is the example address from the DNS slide, not Daraz's real one.` },
+    { scene: "padlock", k: "WEEK 4 · LECTURE 2", t: "The padlock: what it does and does not mean",
+      notes: `This is the most practically useful slide of the week. Many students believe the padlock means 'this site is safe'. It does not: it means the connection is private. A scam site can have a padlock too, and most now do.\n\nThe skill that actually protects them is reading the domain name. That is the practice problem.\n\nThe red open envelope is plain http; the dark locked one is https. On the scam road the envelope is still locked: the padlock was never the problem.` },
+    { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 8 · Would you type your password here?",
+      notes: `Give no hints on the rule; the solution teaches it. Expect most students to trust anything containing a famous name.\n\nThe third address is the hardest and the most common trick: the real domain is at the end, not the start.` },
+    { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 8 · Read the name from the right",
+      notes: `The rule that protects them: find the first single slash after https://, then read the name just before it from right to left. The last two parts (jazzcash.com.pk, free-rewards.net) are who really owns the site.\n\nB is a real JazzCash address but without HTTPS; in practice browsers redirect, but the habit is: never type a password where the address starts with plain http.\n\nEach address is laid out as blocks. The red pin marks the first single slash and the red arrow reads leftwards from it; the part it lands on rises and is marked as the owner. D has no slash after the name, so read from the end.` }
+  ]
+});
+})();
+</script>
+</body>
+</html>
