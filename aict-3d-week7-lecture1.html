@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICT · Week 7 · Databases: the kitchen behind every app (3D)</title>
+<!--
+  AICT · Week 7 · Databases: the kitchen behind every app (3D)
+  One file, no internet needed. Open in Chrome or Edge.
+  Keys: Right / Space = next step, Left = back, F = full screen.
+  Drag any 3D scene with the mouse to look at it from another side.
+  One 1.5-hour class: about 60 minutes of teaching, then Problem 13 (15 minutes) and its solution.
+-->
+<style>
+:root {
+  --page: #ECE8F6; --stage: #FFFFFF; --ink: #221A38; --muted: #6B6680;
+  --vio: #6E52B5; --vio-d: #4B2E83; --tint: #EFEAFB; --tint2: #F8F6FD; --line: #DDD3F5;
+  --amber: #C9761F; --amber-t: #FCEEDD; --green: #1B7F5A; --green-t: #E1F3E9; --red: #AC3B2A; --red-t: #FBE8E5;
+  --device: #4B2E83; --software: #6E52B5; --network: #1B7F5A; --data: #C9761F; --people: #AC3B2A;
+  --f-head: Cambria, "Source Serif 4", Georgia, serif;
+  --f-body: Calibri, "Segoe UI", Inter, system-ui, sans-serif;
+  --f-mono: "Courier New", Consolas, monospace;
+  --move: 1200ms;
+  --ease: cubic-bezier(.45,.05,.25,1);
+  --ui-bg: #FFFFFF; --ui-fg: #221A38; --ui-line: #CFC6E6;
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(40 20 90 / .22); background: var(--stage); }
+.frame:fullscreen { background: #120C22; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+
+/* slide chrome */
+.kicker { position: absolute; left: 64px; top: 28px; font: 700 14px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio); z-index: 5; }
+.slide.practice .kicker { color: var(--amber); }
+.slide.solution .kicker { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 50px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--vio-d); z-index: 5; }
+.slide.practice .ttl { color: var(--amber); }
+.slide.solution .ttl { color: var(--green); }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 20px; display: flex; align-items: center; gap: 14px; z-index: 6;
+  font: 500 20px/1.3 var(--f-body); color: var(--ink); transition: background 400ms, opacity 300ms; }
+.cap.empty { opacity: 0; }
+.cap .txt { flex: 1; }
+.cap .tags { display: flex; gap: 8px; flex: none; }
+.cap.good { background: var(--green-t); } .cap.warn { background: var(--amber-t); } .cap.bad { background: var(--red-t); }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; color: #fff; font: 700 15px var(--f-body); letter-spacing: .03em; animation: pop 450ms ease-out; white-space: nowrap; }
+.t-device { background: var(--device); } .t-software { background: var(--software); } .t-network { background: var(--network); } .t-data { background: var(--data); } .t-people { background: var(--people); }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.foot { position: absolute; left: 64px; top: 688px; font: 13px var(--f-body); color: var(--muted); z-index: 6; }
+.ctr { position: absolute; right: 64px; top: 688px; font: 700 12px var(--f-mono); color: var(--muted); z-index: 6; }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber); font: 700 21px var(--f-body); display: flex; align-items: center; padding: 0 22px; z-index: 6; }
+
+/* 3D world */
+.vp { position: absolute; overflow: hidden; perspective: 2000px; perspective-origin: 50% 40%; background: linear-gradient(#FFFFFF, var(--tint2) 50%, #E9E2F8); cursor: grab; touch-action: none; }
+.vp.clear { background: none; }
+.vp:active { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.world.nt, .world.nt .bb { transition: none !important; }
+.b, .grp { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transition: transform var(--move) var(--ease); }
+.b.nt { transition: none; }
+.f { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; transition: opacity 500ms, filter 500ms; }
+.hide .f, .hide .bb, .bb.hide { opacity: 0; }
+.dim .f { filter: grayscale(1) brightness(1.3); opacity: .45; }
+.dim .bb { opacity: .25; }
+.ground { position: absolute; left: 0; top: 0; border-radius: 40px; background-color: #F3EFFB;
+  background-image: linear-gradient(#E1D8F4 2px, transparent 2px), linear-gradient(90deg, #E1D8F4 2px, transparent 2px); background-size: 80px 80px; box-shadow: 0 0 0 4px #D9CEF2; }
+.plate { position: absolute; left: 0; top: 0; border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; text-align: center;
+  font: 800 22px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--vio-d); transition: opacity 500ms; }
+.plate.city { background: #E2D9F6; border: 3px dashed #B4A2E3; }
+.plate.zone { background: #FFFFFF; border: 3px solid #D9CEF2; }
+.plate.disc { border-radius: 50%; background: radial-gradient(#8E78CC, #5B3F9E 70%); box-shadow: 0 0 0 10px rgb(255 255 255 / .12); }
+.plate.small { font-size: 16px; letter-spacing: .06em; align-items: center; }
+.plate.hide { opacity: 0; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 5px; background: #C9BEE6; }
+.strip.on { background: repeating-linear-gradient(90deg, var(--network) 0 16px, #A6E2C9 16px 28px); background-size: 28px 100%; animation: flow .7s linear infinite; }
+.strip.lane { background: #D9CEF2; }
+@keyframes flow { to { background-position: 28px 0; } }
+.bb { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--p) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); transition: transform var(--move) var(--ease), opacity 400ms; }
+.bb > .in { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.lab { display: inline-block; background: #fff; border: 2px solid var(--vio); color: var(--vio-d); font: 700 19px var(--f-body); padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 8px rgb(40 20 90 / .18); }
+.lab.big { font-size: 23px; padding: 5px 15px; }
+.lab.good { border-color: var(--green); color: var(--green); } .lab.bad { border-color: var(--red); color: var(--red); } .lab.warn { border-color: var(--amber); color: var(--amber); }
+.pk { display: inline-block; background: var(--data); color: #fff; font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.pk.lock { background: #241C3B; } .pk.tick { background: #1976D2; } .pk.sms { background: var(--network); }
+.say { display: inline-block; white-space: normal; width: 250px; background: #fff; border-left: 6px solid var(--vio); border-radius: 10px; padding: 9px 13px; font: 600 16px/1.3 var(--f-body); color: var(--ink); box-shadow: 0 4px 12px rgb(40 20 90 / .2); text-align: left; }
+.say i { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; }
+.say.good { border-color: var(--green); } .say.bad { border-color: var(--red); } .say.warn { border-color: var(--amber); }
+.rings { position: relative; width: 0; height: 0; }
+.rings i { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 4px solid var(--network); border-radius: 50%; opacity: 0; }
+.on .rings i { animation: ring 1.8s ease-out infinite; }
+.on .rings i:nth-child(2) { animation-delay: .6s; } .on .rings i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ring { 0% { transform: scale(.2); opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* faces with content */
+.ftxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 700 20px var(--f-body); padding: 2px 6px; }
+.ftxt.word { font: 700 46px var(--f-head); }
+.ftxt.ped { font: 800 25px var(--f-body); letter-spacing: .04em; justify-content: flex-start; padding-left: 14px; gap: 10px; }
+.ftxt.ped b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #fff; align-items: center; justify-content: center; font-size: 18px; }
+.ftxt.dark { color: var(--ink); }
+.ftxt.q { font: 800 54px var(--f-head); }
+.scr { position: absolute; inset: 8px 6px; border-radius: 7px; background: #F1EDFA; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; font: 700 14px/1.25 var(--f-body); color: var(--ink); }
+.scr.big { inset: 16px 12px; border-radius: 14px; padding: 14px; gap: 10px; font-size: 25px; }
+.bub { align-self: flex-end; background: #D5F5C6; border-radius: 8px; padding: 3px 7px; max-width: 100%; }
+.bub.in { align-self: flex-start; background: #fff; }
+.bub.sys { align-self: stretch; background: #fff; border: 1px solid var(--line); text-align: center; }
+.tk { color: #8C87A0; font-weight: 800; } .tk.blue { color: #1976D2; }
+.dots { align-self: flex-start; background: #fff; border-radius: 8px; padding: 3px 9px; letter-spacing: .15em; animation: blink 1.2s infinite; }
+.rack { position: absolute; inset: 7px; display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; }
+.rack i { background: #3B3163; border-radius: 2px; position: relative; }
+.rack i::after { content: ""; position: absolute; right: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7CF2B0; animation: blink 1.4s infinite; }
+.rack i:nth-child(2n)::after { animation-delay: .5s; } .rack i:nth-child(3n)::after { animation-delay: .9s; background: #FFD27A; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.sway { animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotateZ(-30deg); } to { transform: rotateZ(30deg); } }
+
+/* cover */
+.cv-bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 78% 60%, #6E52B5, #4B2E83 55%, #2E1B57); }
+.cv-text { position: absolute; left: 64px; top: 150px; width: 560px; color: #fff; z-index: 5; }
+.cv-text .ck { font: 700 16px var(--f-body); letter-spacing: .16em; color: #DDD3F5; }
+.cv-text .ct { font: 700 68px/1.05 var(--f-head); margin-top: 14px; }
+.cv-text .cs { font: 400 26px/1.3 var(--f-body); color: #E9E2FA; margin-top: 18px; }
+.cv-text .cb { display: inline-block; margin-top: 34px; padding: 9px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); font: 600 16px var(--f-body); color: #fff; }
+.slide.cover .foot, .slide.cover .ctr { color: #C7B8F2; }
+
+/* 2D overlays */
+.ov { position: absolute; z-index: 7; transition: opacity 500ms, transform 500ms; }
+.ov.hide { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.veil { background: rgb(255 255 255 / .86); }
+.card { border-radius: 14px; background: #fff; padding: 18px 22px; box-shadow: 0 6px 22px rgb(40 20 90 / .16); font: 400 19px/1.4 var(--f-body); color: var(--ink); }
+.card h4 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-body); color: var(--vio-d); }
+.card.red { background: var(--red-t); } .card.red h4 { color: var(--red); }
+.card.amber { background: var(--amber-t); } .card.amber h4 { color: var(--amber); }
+.card ol { margin: 6px 0 0; padding-left: 24px; } .card li { margin: 5px 0; }
+.card .lbl { font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.card .tagrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .tagrow .tag { animation: none; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls button, .controls select { font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 360px; }
+.controls button.primary { background: var(--vio-d); color: #fff; border-color: var(--vio-d); }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid var(--vio); outline-offset: 2px; }
+.pos { font: 700 13px var(--f-mono); opacity: .75; }
+.hint { font: 14px var(--f-body); opacity: .75; }
+.notes { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 16px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space: next step. ←: back. F: full screen. Drag a 3D scene with the mouse or a finger to turn it.</span>
+</div>
+<script>
+window.AICT = (() => {
+"use strict";
+const stage = document.getElementById("stage"), frame = document.getElementById("frame");
+const RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => (RM ? 1 : ms);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function el(parent, cls, html) { const e = document.createElement("div"); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; }
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
+  const ch = (v) => Math.round(v + (t - v) * p);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+const COL = { Device: "#4B2E83", Software: "#6E52B5", Network: "#1B7F5A", Data: "#C9761F", People: "#AC3B2A" };
+const tagsHTML = (a) => (a || []).map((t) => `<span class="tag t-${t.toLowerCase()}">${t}</span>`).join("");
+let lastDrag = 0;
+
+// ---------------- 3D world ----------------
+// Ground coordinates: x runs left to right, y runs towards the viewer, z is height above the ground.
+function World(root, rect, cls) {
+  const vp = el(root, "vp" + (cls ? " " + cls : ""));
+  Object.assign(vp.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  const world = el(vp, "world");
+  const timers = [], anims = [];
+  let camNow = { x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, orbit = { rz: 0, rx: 0 };
+  const W = { vp, world };
+
+  function applyCam() {
+    const c = camNow, rx = Math.max(15, Math.min(82, c.rx + orbit.rx)), rz = c.rz + orbit.rz;
+    world.style.setProperty("--rx", rx + "deg");
+    world.style.setProperty("--rz", rz + "deg");
+    world.style.transform = `translate3d(${c.px}px,${c.py}px,0) scale(${c.s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  }
+  W.cam = (c, instant) => {
+    camNow = Object.assign({ x: 0, y: 0, s: 1, rx: 56, rz: 16, px: 0, py: 50 }, c); orbit = { rz: 0, rx: 0 };
+    if (instant) world.classList.add("nt");
+    applyCam();
+    if (instant) { void world.offsetWidth; world.classList.remove("nt"); }
+  };
+  // drag to look around
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, rz: orbit.rz, rx: orbit.rx, moved: false }; try { vp.setPointerCapture(e.pointerId); } catch (err) {} });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    orbit.rz = drag.rz - dx * 0.25; orbit.rx = drag.rx - dy * 0.2;
+    world.classList.add("nt"); applyCam();
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) lastDrag = Date.now(); drag = null; void world.offsetWidth; world.classList.remove("nt"); };
+  vp.addEventListener("pointerup", endDrag); vp.addEventListener("pointercancel", endDrag);
+
+  const tf = (b, p) => `translate3d(${p.x - b._w / 2}px,${p.y - b._d / 2}px,${p.z}px) scale3d(1,1,${b._g})`;
+  const place = (b) => { b.style.transform = tf(b, b._p); };
+
+  W.ground = (x, y, w, h) => { const g = el(world, "ground"); g.style.cssText += `width:${w}px;height:${h}px;transform:translate3d(${x}px,${y}px,0);`; return g; };
+  W.plate = (x, y, w, d, cls, html, parent) => { const e = el(parent || world, "plate " + (cls || ""), html || ""); e.style.cssText += `width:${w}px;height:${d}px;transform:translate3d(${x - w / 2}px,${y - d / 2}px,2px);`; return e; };
+  W.strip = (x1, y1, x2, y2, o) => {
+    o = o || {}; const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, w = o.w || 10;
+    const e = el(o.parent || world, "strip " + (o.cls || ""));
+    e.style.cssText += `width:${len}px;height:${w}px;transform:translate3d(${x1}px,${y1}px,${o.z || 4}px) rotateZ(${a}deg) translateY(${-w / 2}px);`;
+    return e;
+  };
+  W.grp = (x, y, z, cls, parent) => { const g = el(parent || world, "grp" + (cls ? " " + cls : "")); g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; return g; };
+  // A box: x,y is the centre of its footprint, z its base height; w along x, d along y, h upwards.
+  W.box = (o, parent) => {
+    const b = el(parent || world, "b" + (o.cls ? " " + o.cls : ""));
+    const w = o.w, d = o.d, h = o.h, c = o.c || "#6E52B5";
+    b._w = w; b._d = d; b._h = h; b._g = o.g == null ? 1 : o.g; b._p = { x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+    const face = (fw, fh, t, bg, html) => { const f = el(b, "f", html || ""); f.style.cssText += `width:${fw}px;height:${fh}px;transform:${t};background:${bg};`; return f; };
+    b.top = face(w, d, `translate3d(0,0,${h}px)`, o.ct || shade(c, .25), o.top);
+    b.front = face(w, h, `translate3d(0,${d}px,${h}px) rotateX(-90deg)`, o.cf || c, o.front);
+    face(w, h, `translate3d(${w}px,0,${h}px) rotateZ(180deg) rotateX(-90deg)`, shade(c, -.3));
+    face(d, h, `translate3d(${w}px,${d}px,${h}px) rotateZ(-90deg) rotateX(-90deg)`, shade(c, -.2));
+    face(d, h, `translate3d(0,0,${h}px) rotateZ(90deg) rotateX(-90deg)`, shade(c, -.12));
+    place(b); return b;
+  };
+  W.bb = (o, parent) => { const e = el(parent || world, "bb" + (o.cls ? " " + o.cls : ""), `<div class="in">${o.html || ""}</div>`); e.style.setProperty("--p", `translate3d(${o.x || 0}px,${o.y || 0}px,${o.z || 0}px)`); e.in = e.firstChild; return e; };
+  W.show = (e, on) => { e.classList.toggle("hide", !on); };
+  W.grow = (b, g) => { b._g = Math.max(g, 0.001); place(b); };
+  W.put = (b, x, y, z) => { if (b._anim) { b._anim.cancel(); b._anim = null; } b._p = { x, y, z }; place(b); };
+  // Move a box through a list of [x,y,z] points. The last point is where it ends up.
+  W.fly = (b, pts, dur, animate, delay) => {
+    if (b._anim) { b._anim.cancel(); b._anim = null; }
+    const from = b._p, P = pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+    b._p = P[P.length - 1]; b.classList.add("nt"); place(b);
+    if (animate && b.animate) {
+      b._anim = b.animate([from].concat(P).map((p) => ({ transform: tf(b, p) })), { duration: T(dur), delay: T(delay || 0), easing: "ease-in-out", fill: "backwards" });
+      anims.push(b._anim);
+    }
+  };
+  W.later = (fn, ms) => { timers.push(setTimeout(fn, T(ms))); };
+  W.clear = () => { timers.splice(0).forEach(clearTimeout); };
+  W.dispose = () => { W.clear(); anims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) {} }); };
+
+  // ready-made objects
+  W.person = (x, y, c, name, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 32, d: 20, h: 54, c }, g);
+    W.box({ z: 56, w: 24, d: 20, h: 24, c: "#E3B08A" }, g);
+    if (name) g.lab = W.bb({ z: 96, html: `<span class="lab">${name}</span>` }, g);
+    return g;
+  };
+  W.phone = (x, y, o, parent) => {
+    o = o || {}; const w = o.w || 100, h = o.h || 166, d = o.d || 12;
+    const b = W.box({ x, y, z: o.z || 0, w, d, h, c: "#241C3B", front: `<div class="scr${o.big ? " big" : ""}"></div>` }, parent);
+    b.scr = b.front.firstChild; return b;
+  };
+  W.tower = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 40, d: 40, h: 8, c: "#B9B3CF" }, g);
+    W.box({ z: 8, w: 10, d: 10, h: 186, c: "#8E88A6" }, g);
+    W.box({ z: 120, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ z: 156, w: 50, d: 6, h: 6, c: "#8E88A6" }, g);
+    W.box({ x: -25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.box({ x: 25, z: 146, w: 10, d: 5, h: 34, c: "#D4CFE4" }, g);
+    W.bb({ z: 205, html: `<div class="rings"><i></i><i></i><i></i></div>` }, g);
+    return g;
+  };
+  W.servers = (x, y, label, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 240, d: 110, h: 10, c: "#CFC4EC" }, g);
+    [-76, 0, 76].forEach((dx) => W.box({ x: dx, z: 10, w: 58, d: 52, h: 120, c: "#2B2347", front: `<div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` }, g));
+    if (label) g.lab = W.bb({ z: 146, html: `<span class="lab big">${label}</span>` }, g);
+    return g;
+  };
+  W.laptop = (x, y, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    W.box({ y: 30, w: 110, d: 70, h: 6, c: "#B9B3CF" }, g);
+    const s = W.box({ y: -6, z: 6, w: 110, d: 5, h: 72, c: "#3B3163", front: `<div class="scr" style="inset:5px"></div>` }, g);
+    g.scr = s.front.firstChild; return g;
+  };
+  W.router = (x, y, parent, z) => {
+    const g = W.grp(x, y, z || 0, "", parent);
+    W.box({ w: 64, d: 40, h: 12, c: "#EDEAF5" }, g);
+    W.box({ x: -22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g); W.box({ x: 22, z: 12, w: 4, d: 4, h: 36, c: "#3B3163" }, g);
+    return g;
+  };
+  // A stack of labelled slabs: a database, a pile of files, layers of anything.
+  W.db = (x, y, labels, o, parent) => {
+    o = o || {}; const g = W.grp(x, y, o.z || 0, "", parent);
+    g.slabs = labels.map((t, k) => W.box({ z: k * 34, w: o.w || 130, d: o.d || 100, h: 28, c: o.c || "#C9761F", front: `<div class="ftxt" style="font-size:${o.fs || 18}px">${t}</div>` }, g));
+    return g;
+  };
+  // A signboard on a pole. Text goes on the front. pole: 0 puts the board on the ground.
+  W.board = (x, y, html, o, parent) => {
+    o = o || {}; const w = o.w || 230, h = o.h || 62, pole = o.pole == null ? 96 : o.pole, g = W.grp(x, y, o.z || 0, "", parent);
+    if (pole) W.box({ w: 10, d: 10, h: pole, c: "#8E88A6" }, g);
+    g.face = W.box({ z: pole, w, d: 12, h, c: o.c || "#4B2E83", front: `<div class="ftxt" style="font-size:${o.fs || 22}px">${html}</div>` }, g);
+    g.txt = g.face.front.firstChild; return g;
+  };
+  W.moveGrp = (g, x, y, z) => { g.style.transform = `translate3d(${x || 0}px,${y || 0}px,${z || 0}px)`; };
+  return W;
+}
+// Add lecture-only CSS from a lecture file.
+function css(text) { const s = document.createElement("style"); s.textContent = text; document.head.appendChild(s); }
+
+// ---------------- shared scene pieces ----------------
+const S = {};
+const VP = { x: 0, y: 112, w: 1280, h: 484 };
+
+// A sender, a tower, servers, a tower and a receiver. Used by the trace and by the solution.
+function route(W, cfg) {
+  W.ground(-280, -340, 2060, 660);
+  const R = {};
+  W.plate(40, 70, 340, 240, "city", cfg.cityA);
+  W.plate(1460, 70, 340, 240, "city", cfg.cityB);
+  W.plate(750, 60, 520, 60, "small", "The internet: cables and routers");
+  R.pa = W.person(-30, 70, "#4B2E83", cfg.nameA);
+  R.phA = W.phone(90, 80);
+  R.twA = W.tower(330, -110);
+  R.c1 = W.strip(330, -110, 520, -20); R.c2 = W.strip(520, -20, 750, -50);
+  R.c3 = W.strip(750, -50, 980, -20); R.c4 = W.strip(980, -20, 1170, -110);
+  W.box({ x: 520, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" }); W.box({ x: 980, y: -20, w: 46, d: 32, h: 16, c: "#EDEAF5" });
+  R.srv = W.servers(750, -130, cfg.server);
+  R.twB = W.tower(1170, -110);
+  R.phB = W.phone(1410, 80);
+  R.pb = W.person(1530, 70, "#AC3B2A", cfg.nameB);
+  R.pk = W.box({ x: 90, y: 80, z: 168, w: 36, d: 26, h: 22, c: "#C9761F", cls: "nt hide" });
+  R.pkLab = W.bb({ x: 18, y: 13, z: 30, html: "" }, R.pk);
+  R.back = W.box({ x: 1410, y: 80, z: 168, w: 30, d: 22, h: 18, c: "#1976D2", cls: "nt hide" });
+  R.backLab = W.bb({ x: 15, y: 11, z: 26, html: `<span class="pk tick">✓✓</span>` }, R.back);
+  R.note = W.bb({ x: 965, y: -130, z: 120, cls: "hide", html: "" });
+  R.P = {
+    a: [90, 80, 184], ta: [330, -110, 206], taBase: [330, -110, 18], r1: [520, -20, 20], sFront: [750, -50, 20], sTop: [750, -130, 190],
+    r2: [980, -20, 20], tbBase: [1170, -110, 18], tb: [1170, -110, 206], b: [1410, 80, 184], bIn: [1410, 80, 130], aIn: [90, 80, 130]
+  };
+  R.cables = (on) => [R.c1, R.c2, R.c3, R.c4].forEach((c, i) => c.classList.toggle("on", on.includes(i + 1)));
+  R.cams = { all: { x: 750, y: -10, s: .6, py: 70 }, a: { x: 60, y: 60, s: 1.45, py: 110 }, air: { x: 210, y: -20, s: 1.15, py: 120 }, net: { x: 560, y: -50, s: .98, py: 100 },
+    srv: { x: 760, y: -90, s: 1.2, py: 120 }, net2: { x: 960, y: -50, s: .98, py: 100 }, b: { x: 1440, y: 60, s: 1.45, py: 110 } };
+  return R;
+}
+
+// ---------------- deck engine ----------------
+function run(DECK) {
+  let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+  function build(i) {
+    const sl = DECK.slides[i];
+    if (scene && scene.W) scene.W.dispose();
+    if (slideEl) slideEl.remove();
+    slideEl = el(stage, "slide " + (sl.type || ""));
+    capEl = null;
+    if (sl.type !== "cover") { el(slideEl, "kicker", esc(sl.k)); el(slideEl, "ttl", sl.t); }
+    scene = S[sl.scene](slideEl, sl);
+    if (!scene.nocap) capEl = el(slideEl, "cap empty", `<span class="txt"></span><span class="tags"></span>`);
+    el(slideEl, "foot", esc(DECK.foot)); el(slideEl, "ctr", "");
+  }
+  function render(fwd) {
+    const sl = DECK.slides[si], r = scene.go(step, fwd) || {};
+    if (capEl) {
+      capEl.className = "cap" + (r.cap ? "" : " empty") + (r.ck ? " " + r.ck : "");
+      capEl.querySelector(".txt").textContent = r.cap || "";
+      capEl.querySelector(".tags").innerHTML = tagsHTML(r.tags);
+    }
+    slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + DECK.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+    document.getElementById("pos").textContent = `Slide ${si + 1} of ${DECK.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+    document.getElementById("jump").value = String(si);
+    document.getElementById("prev").disabled = si === 0 && step === 0;
+    document.getElementById("next").disabled = si === DECK.slides.length - 1 && step === scene.n - 1;
+    try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+  }
+  function goSlide(i, atEnd) {
+    if (i < 0 || i >= DECK.slides.length) return;
+    si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+    render(false);
+  }
+  function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+  function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+  const jump = document.getElementById("jump");
+  DECK.slides.forEach((s, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + s.t; jump.appendChild(o); });
+  jump.addEventListener("change", () => goSlide(+jump.value, false));
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+  document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+  // the published decks are for students: no speaker notes, no notes button
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+    else if (e.key === "Home") goSlide(0, false);
+    else if (e.key === "End") goSlide(DECK.slides.length - 1, false);
+  });
+  stage.addEventListener("click", () => { if (document.fullscreenElement === frame && Date.now() - lastDrag > 350) next(); });
+  function fit() {
+    const full = document.fullscreenElement === frame;
+    const w = full ? window.innerWidth : frame.clientWidth;
+    // outside full screen, keep the slide and the button row inside the window together
+    // (a phone held sideways is wide but short, so the width alone would push the buttons off screen)
+    const ctl = document.querySelector(".controls");
+    const room = window.innerHeight - (ctl ? ctl.offsetHeight : 0) - 24;
+    const h = full ? window.innerHeight : Math.min(w * 720 / 1280, Math.max(room, 200));
+    const s = Math.min(w / 1280, h / 720);
+    stage.style.transform = `scale(${s})`;
+    stage.style.left = (w - 1280 * s) / 2 + "px";
+    if (full) stage.style.top = (h - 720 * s) / 2 + "px";
+    else { stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("fullscreenchange", fit);
+  fit();
+  let start = 0;
+  try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(DECK.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+  goSlide(start, false);
+  window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: DECK.slides.length };
+}
+
+return { World, S, VP, route, run, el, esc, shade, COL, tagsHTML, T, css };
+})();
+</script>
+<script>
+// TITLE: AICT · Week 7 · Databases: the kitchen behind every app (3D)
+(() => {
+"use strict";
+const { World, S, VP, el, esc, shade, COL, tagsHTML, T, css } = window.AICT;
+
+css(`
+.cell { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 6px;
+  font: 700 21px/1.1 var(--f-body); color: var(--ink); white-space: nowrap; }
+.cell.h { color: #fff; font-size: 19px; letter-spacing: .02em; }
+.cell.m { font-family: var(--f-mono); }
+.say.lg { width: 300px; font-size: 19px; }
+.pedt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; font: 800 24px/1.1 var(--f-body); padding: 2px 8px; }
+.lab.ok { border-color: var(--green); background: var(--green); color: #fff; }
+.lab.no { border-color: var(--red); background: var(--red); color: #fff; }
+.code { background: #241C3B; color: #E9E2FA; border-radius: 10px; padding: 14px 16px; font: 700 19px/1.45 var(--f-mono); white-space: pre-wrap; }
+.code b { color: #FFD27A; } .code s { text-decoration: none; color: #7CF2B0; }
+.res { margin-top: 10px; font: 600 18px/1.35 var(--f-body); color: var(--ink); }
+.card.tbl { padding: 14px 18px; }
+.tbl table { width: 100%; border-collapse: collapse; font: 400 18px/1.3 var(--f-body); }
+.tbl th { text-align: left; font: 700 14px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 8px 6px; }
+.tbl td { padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.tbl td:first-child { font-weight: 700; color: var(--vio-d); white-space: nowrap; }
+.tbl td.m { font-family: var(--f-mono); font-size: 16px; }
+.qcard { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 10px; color: #fff; font: 600 22px/1.25 var(--f-body); text-align: left; }
+.qcard span { flex: 1; }
+.qcard b { display: inline-flex; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--vio-d); align-items: center; justify-content: center; font-size: 22px; }
+.paper { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 18px var(--f-body); color: #4A3A20; }
+`);
+
+const paint = (b, c) => { const f = b.children; f[0].style.backgroundColor = shade(c, .25); f[1].style.backgroundColor = c; f[2].style.backgroundColor = shade(c, -.3); f[3].style.backgroundColor = shade(c, -.2); f[4].style.backgroundColor = shade(c, -.12); };
+const bbPut = (e, x, y, z) => e.style.setProperty("--p", `translate3d(${x}px,${y}px,${z}px)`);
+const WHITE = "#FFFFFF", HEAD = "#4B2E83", AMB = "#F6C98E", GRN = "#BDE8D3", RED = "#F4C2BA";
+
+// A database table lying on the ground. cols: [{ n, w, t }], rows: arrays of cell text.
+// Every row is a group, so a whole row can lift, fly in or fly away.
+function table(W, x0, y0, cols, rows, o) {
+  o = o || {};
+  const D = o.d || 52, GAP = 6, H = 14, T = { cols, rows: [], x0, y0 };
+  const xs = []; let acc = 0; cols.forEach((c) => { xs.push(acc + c.w / 2); acc += c.w + GAP; });
+  T.width = acc - GAP;
+  T.rowY = (r) => y0 + (r + 1) * (D + GAP);
+  T.colX = (c) => x0 + xs[c];
+  const mkRow = (vals, isHead) => {
+    const g = W.grp(x0, isHead ? y0 : 0, 0);
+    g.cells = vals.map((v, c) => W.box({ x: xs[c], y: 0, z: 0, w: cols[c].w, d: D, h: H, c: isHead ? HEAD : WHITE,
+      top: `<div class="cell${isHead ? " h" : ""}${cols[c].m ? " m" : ""}">${v}</div>` }, g));
+    g.set = (c, v) => { g.cells[c].top.firstChild.innerHTML = v; };
+    g.color = (c, col) => paint(g.cells[c], col);
+    g.colorAll = (col) => g.cells.forEach((b) => paint(b, col));
+    return g;
+  };
+  T.head = mkRow(cols.map((c) => c.n), true);
+  if (o.title) T.title = W.bb({ x: x0 + T.width / 2, y: y0 - 30, z: 30, html: `<span class="lab big">${o.title}</span>` });
+  T.types = cols.map((c, i) => W.bb({ x: x0 + xs[i], y: y0, z: 40, cls: "hide", html: `<span class="lab warn">${c.t || ""}</span>` }));
+  T.add = (vals) => { const g = mkRow(vals, false); g.r = T.rows.length; T.rows.push(g); T.place(g, g.r, 0, true); return g; };
+  T.place = (g, r, z, instant) => {
+    if (instant) g.style.transition = "none";
+    W.moveGrp(g, x0, T.rowY(r), z || 0);
+    if (instant) { void g.offsetWidth; g.style.transition = ""; }
+  };
+  T.reset = () => T.rows.forEach((g) => { g.colorAll(WHITE); g.classList.remove("dim", "hide"); });
+  T.colColor = (c, col) => T.rows.forEach((g) => g.color(c, col));
+  rows.forEach((v) => T.add(v));
+  return T;
+}
+
+// Cover: a spinning disc with three tables stacked up as a database.
+S.w7cover = (root, sl) => {
+  el(root, "cv-bg");
+  el(root, "cv-text", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub}</div><div class="cb">${sl.badge}</div>`);
+  const W = World(root, { x: 560, y: 0, w: 720, h: 720 }, "clear");
+  const g = W.grp(0, 0, 0, "sway");
+  W.plate(0, 0, 560, 560, "disc", "", g);
+  W.db(0, 0, ["Customers", "Orders", "Products", "Payments"], { w: 220, d: 160, fs: 24 }, g);
+  [[-200, -90, "📱"], [200, -90, "💻"], [-180, 150, "🏦"], [190, 150, "🛒"]].forEach(([x, y, e]) => {
+    W.strip(0, 0, x, y, { cls: "on", parent: g, w: 8 });
+    W.bb({ x, y, z: 10, html: `<span style="font-size:52px">${e}</span>` }, g);
+  });
+  W.cam({ rx: 58, rz: 0, s: 1, py: 130 }, true);
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Why databases: a shop that keeps everything in registers, then the same shop with a database.
+S.w7why = (root) => {
+  const W = World(root, VP);
+  W.ground(-420, -300, 1500, 640);
+  // counter and shopkeeper
+  W.box({ x: 0, y: 30, w: 420, d: 130, h: 70, c: "#B98A5C" });
+  W.person(40, -90, "#4B2E83", "Shopkeeper");
+  const regs = ["Sales 2023", "Sales 2024", "Sales 2025", "Udhaar"].map((t, k) =>
+    W.box({ x: -100, y: 30, z: 70 + k * 26, w: 160, d: 110, h: 24, c: ["#7A4E2D", "#8E5E37", "#6B4A2E", "#AC3B2A"][k], front: `<div class="ftxt" style="font-size:16px">${t}</div>` }));
+  const sheetA = W.box({ x: 90, y: 10, z: 70, w: 120, d: 80, h: 4, c: "#F4ECD8", top: `<div class="paper">Ali · 0300-1112233</div>`, cls: "hide" });
+  const sheetB = W.box({ x: 110, y: 80, z: 70, w: 120, d: 80, h: 4, c: "#F4ECD8", top: `<div class="paper">Ali · 0300-9998877</div>`, cls: "hide" });
+  const q = W.bb({ x: -180, y: -60, z: 200, cls: "hide", html: `<span class="say lg">"When did Ali last buy oil, and how much does he owe?"<i>Turn the pages… for twenty minutes.</i></span>` });
+  const twoNum = W.bb({ x: 110, y: 40, z: 110, cls: "hide", html: `<span class="lab bad">Same customer, two numbers. Which is right?</span>` });
+  const lost = W.bb({ x: -100, y: 30, z: 220, cls: "hide", html: `<span class="lab bad">Rain, fire, or lost: gone for ever</span>` });
+  // the database side
+  const dbg = W.grp(720, 0, 0, "hide");
+  W.box({ w: 300, d: 220, h: 10, c: "#CFC4EC" }, dbg);
+  W.db(0, 0, ["Customers", "Sales", "Stock"], { z: 10, w: 170, d: 120, fs: 20 }, dbg);
+  const users = [[-300, -150, "laptop"], [300, -130, "phone"], [-260, 190, "phone"], [290, 170, "laptop"]].map(([x, y, k]) => {
+    W.strip(0, 0, x, y, { cls: "on", parent: dbg, w: 8 });
+    return k === "laptop" ? W.laptop(x, y, {}, dbg) : W.phone(x, y, { w: 60, h: 100 }, dbg);
+  });
+  const good = [el(root, "ov card hide", `<h4>With a database</h4><ol style="list-style:none;padding-left:0">
+    <li>✓ Find anything in a second</li><li>✓ One copy, always correct</li><li>✓ Many people use it at the same time</li><li>✓ Backed up, safe from rain and fire</li></ol>`)];
+  good[0].style.cssText = "left:64px;top:126px;width:400px;";
+  const def = el(root, "ov card hide", `<h4>Database</h4>An organised collection of data, stored so that it can be <b>searched, updated and shared</b> quickly and safely.
+    <div class="lbl">DBMS</div>The software that manages a database: it stores the data, answers questions about it, and decides who may see or change what.
+    <div class="lbl">Examples of DBMS</div>MySQL · SQL Server · Oracle · PostgreSQL`);
+  def.style.cssText = "left:64px;top:126px;width:480px;";
+  const caps = [
+    `A small shop in Quetta keeps every sale and every udhaar in paper registers.`,
+    `Problem 1: finding anything is slow. One question means turning pages for twenty minutes.`,
+    `Problem 2: copies disagree. Ali's number is written twice, differently. Which one is right?`,
+    `Problem 3: paper is not safe. One rainy day or one fire, and years of records are gone.`,
+    `A database keeps the same data in one organised place: fast to search, one correct copy, shared, backed up.`,
+    `A database stores the data. A DBMS is the software that looks after it.`
+  ];
+  return { n: 6, W, go(step) {
+    W.clear();
+    W.show(q, step === 1);
+    W.show(sheetA, step >= 2 && step <= 3); W.show(sheetB, step >= 2 && step <= 3); W.show(twoNum, step === 2);
+    W.show(regs[3], step !== 3); W.show(lost, step === 3);
+    W.show(dbg, step >= 4);
+    good.forEach((g) => W.show(g, step === 4));
+    W.show(def, step === 5);
+    const cams = [{ x: 0, y: 0, s: 1.05, rz: 10, py: 150 }, { x: -60, y: 0, s: 1.15, rz: 10, py: 160 }, { x: 60, y: 20, s: 1.2, rz: 8, py: 160 },
+      { x: -60, y: 0, s: 1.1, rz: 10, py: 150 }, { x: 560, y: 20, s: .74, rz: 6, px: 180, py: 140 }, { x: 560, y: 0, s: .9, rz: 6, px: 260, py: 140 }];
+    W.cam(cams[step]);
+    return { cap: caps[step], ck: step >= 1 && step <= 3 ? "bad" : step >= 4 ? "good" : "", tags: step >= 4 ? ["Data", "Software"] : [] };
+  } };
+};
+
+// Tables: rows, columns, the primary key and data types.
+S.w7table = (root) => {
+  const W = World(root, VP);
+  W.ground(-120, -160, 1100, 520);
+  const Tb = table(W, 0, 0, [{ n: "Student ID", w: 170, t: "Number", m: 1 }, { n: "Name", w: 210, t: "Text" }, { n: "Date of Birth", w: 200, t: "Date" }, { n: "Fee Paid", w: 160, t: "Yes / No" }],
+    [["2401", "Ali Khan", "12-03-2007", "Yes"], ["2402", "Sana Baloch", "05-11-2006", "No"], ["2403", "Ali Khan", "21-07-2007", "Yes"], ["2404", "Hamza Kakar", "30-01-2007", "Yes"]],
+    { title: "Table: Students" });
+  const rowLab = W.bb({ x: Tb.x0 + Tb.width + 20, y: Tb.rowY(1), z: 70, cls: "hide", html: `<span class="lab big">Row = one record</span>` });
+  const colLab = W.bb({ x: Tb.colX(1), y: Tb.y0, z: 60, cls: "hide", html: `<span class="lab big">Column = one field</span>` });
+  const pkLab = W.bb({ x: Tb.colX(0), y: Tb.y0, z: 60, cls: "hide", html: `<span class="lab big ok">Primary key: never repeats</span>` });
+  const same = W.bb({ x: Tb.colX(1) + 200, y: (Tb.rowY(0) + Tb.rowY(2)) / 2, z: 60, cls: "hide", html: `<span class="lab bad">Two students, same name</span>` });
+  const bad = W.bb({ x: Tb.x0 + Tb.width + 40, y: Tb.rowY(2), z: 90, cls: "hide", html: `<span class="lab no">Date of Birth: "tomorrow" ✗ refused</span>` });
+  const caps = [
+    `A database is a set of tables. Each table holds data about one kind of thing: here, students.`,
+    `A row, also called a record, is one student: everything the table knows about Sana.`,
+    `A column, also called a field, is one kind of fact, for every student: here, the Name.`,
+    `Two students are both called Ali Khan. The Student ID tells them apart. A column that never repeats is the primary key.`,
+    `Every column has a data type: number, text, date, yes/no. The database refuses a value of the wrong type.`
+  ];
+  return { n: 5, W, go(step) {
+    W.clear(); Tb.reset();
+    Tb.rows.forEach((g, r) => Tb.place(g, r, step === 1 && r === 1 ? 26 : 0));
+    if (step === 1) { Tb.rows.forEach((g, r) => r === 1 ? g.colorAll(AMB) : g.classList.add("dim")); }
+    if (step === 2) Tb.colColor(1, AMB);
+    if (step === 3) { Tb.colColor(0, GRN); Tb.rows[0].color(1, RED); Tb.rows[2].color(1, RED); Tb.rows[1].classList.add("dim"); Tb.rows[3].classList.add("dim"); }
+    if (step === 4) Tb.colColor(2, AMB);
+    W.show(rowLab, step === 1); W.show(colLab, step === 2); W.show(pkLab, step === 3); W.show(same, step === 3); W.show(bad, step === 4);
+    Tb.types.forEach((t) => W.show(t, step === 4));
+    W.show(Tb.title, step < 2);
+    W.cam({ x: 420, y: 160, s: step === 0 ? .95 : 1.02, rx: 40, rz: step === 4 ? -6 : 6, py: 120 });
+    return { cap: caps[step], ck: step === 3 ? "good" : step === 4 ? "warn" : "", tags: ["Data"] };
+  } };
+};
+
+// Linking two tables: customers and orders, joined by CustomerID.
+S.w7link = (root) => {
+  const W = World(root, VP);
+  W.ground(-120, -170, 1640, 540);
+  const C = table(W, 0, 0, [{ n: "CustomerID", w: 150, m: 1 }, { n: "Name", w: 170 }, { n: "City", w: 130 }],
+    [["C1", "Ali Raza", "Quetta"], ["C2", "Sana Baloch", "Turbat"], ["C3", "Hamza Khan", "Lahore"]], { title: "Customers" });
+  const OX = 640;
+  const O = table(W, OX, 0, [{ n: "OrderID", w: 120, m: 1 }, { n: "CustomerID", w: 150, m: 1 }, { n: "Item", w: 160 }, { n: "Price", w: 130 }],
+    [["5001", "C1", "Phone case", "Rs 450"], ["5002", "C3", "Earbuds", "Rs 2,200"], ["5003", "C1", "Charger", "Rs 900"], ["5004", "C2", "Shoes", "Rs 3,500"]], { title: "Orders" });
+  const cIdx = { C1: 0, C2: 1, C3: 2 }, ord = ["C1", "C3", "C1", "C2"];
+  const links = ord.map((c, r) => W.strip(C.x0 + C.width + 4, C.rowY(cIdx[c]), OX - 4, O.rowY(r), { w: 8, cls: "lane" }));
+  const pk = W.bb({ x: C.colX(0), y: C.rowY(2) + 60, z: 20, cls: "hide", html: `<span class="lab ok">Primary key</span>` });
+  const fk = W.bb({ x: O.colX(1), y: O.rowY(3) + 60, z: 20, cls: "hide", html: `<span class="lab warn">Foreign key: points to a customer</span>` });
+  const ans = W.bb({ x: C.colX(2), y: C.rowY(0), z: 70, cls: "hide", html: "" });
+  const caps = [
+    `An online shop like Daraz keeps customers in one table and orders in another.`,
+    `The CustomerID column links them. It is the primary key in Customers, and a foreign key in Orders.`,
+    `Where does order 5003 go? Follow the link: C1, Ali Raza, Quetta.`,
+    `Ali moves to Karachi. Change his city in one place, and both of his orders now go to Karachi.`,
+    `Why not one big table? Ali's city would be copied into every order, and one missed copy sends a parcel to the wrong city.`
+  ];
+  return { n: 5, W, go(step, fwd) {
+    W.clear(); C.reset(); O.reset();
+    C.rows[0].set(2, step >= 3 ? "Karachi" : "Quetta");
+    links.forEach((l) => l.classList.remove("on"));
+    if (step === 1) { C.colColor(0, GRN); O.colColor(1, AMB); links.forEach((l) => l.classList.add("on")); }
+    if (step === 2) {
+      O.rows.forEach((g, r) => r === 2 ? g.colorAll(AMB) : g.classList.add("dim"));
+      C.rows.forEach((g, r) => { if (r !== 0) g.classList.add("dim"); });
+      const light = () => { links[2].classList.add("on"); C.rows[0].colorAll(AMB); C.rows[0].color(2, GRN); W.show(ans, true); };
+      W.show(ans, false); ans.in.innerHTML = `<span class="lab big ok">Quetta</span>`;
+      if (fwd) W.later(light, 1100); else light();
+    } else if (step === 3) {
+      O.rows.forEach((g, r) => (r === 0 || r === 2) ? g.colorAll(GRN) : g.classList.add("dim"));
+      C.rows.forEach((g, r) => r === 0 ? g.color(2, GRN) : g.classList.add("dim"));
+      links[0].classList.add("on"); links[2].classList.add("on");
+      ans.in.innerHTML = `<span class="lab big ok">Changed once</span>`; W.show(ans, true);
+    } else W.show(ans, false);
+    W.show(pk, step === 1); W.show(fk, step === 1);
+    W.cam({ x: 610, y: 140, s: .9, rx: 42, rz: step === 4 ? -4 : 4, py: 110 });
+    return { cap: caps[step], ck: step === 3 ? "good" : step === 4 ? "warn" : "", tags: ["Data"] };
+  } };
+};
+
+// SQL: four sentences that do almost everything (create, read, update, delete).
+function sqlScene(root, cfg) {
+  const W = World(root, VP);
+  W.ground(-100, -150, 1150, 560);
+  const Tb = table(W, 0, 0, cfg.cols, cfg.rows, { title: cfg.title });
+  const extra = Tb.add(cfg.newRow); extra.classList.add("hide");
+  const bin = W.grp(Tb.width + 170, Tb.rowY(3), 0);
+  W.box({ w: 90, d: 90, h: 70, c: "#8E88A6" }, bin);
+  W.bb({ z: 90, html: `<span class="lab">Deleted</span>` }, bin);
+  const code = el(root, "ov card", ""); code.style.cssText = "left:64px;top:126px;width:470px;";
+  const shownRow = (r) => Tb.rows[r];
+  return { W, Tb, extra, bin, code, place(g, r, z, inst) { Tb.place(g, r, z, inst); } };
+}
+const STU = { title: "Table: Students", cols: [{ n: "ID", w: 110, m: 1 }, { n: "Name", w: 170 }, { n: "City", w: 160 }],
+  rows: [["1001", "Ali", "Quetta"], ["1002", "Sana", "Turbat"], ["1003", "Hamza", "Quetta"], ["1004", "Zara", "Lahore"]], newRow: ["1005", "Bilal", "Gwadar"] };
+const K = (s) => s.replace(/\b(SELECT|FROM|WHERE|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM)\b/g, "<b>$1</b>").replace(/('[^']*')/g, "<s>$1</s>");
+
+S.w7sql = (root) => {
+  const Q = sqlScene(root, STU), { W, Tb, extra } = Q;
+  const steps = [
+    { sql: `SELECT Name FROM Students\nWHERE City = 'Quetta';`, res: `Result: <b>Ali, Hamza</b>`, cap: `SQL is the language we use to talk to a database. SELECT reads: "show me the names of students from Quetta".` },
+    { sql: `INSERT INTO Students\nVALUES (1005, 'Bilal', 'Gwadar');`, res: `A new row is added.`, cap: `INSERT adds a new row: Bilal from Gwadar joins the table.` },
+    { sql: `UPDATE Students\nSET City = 'Karachi'\nWHERE ID = 1002;`, res: `One cell changes.`, cap: `UPDATE changes data that is already there. WHERE ID = 1002 makes sure only Sana's row changes.` },
+    { sql: `DELETE FROM Students\nWHERE ID = 1004;`, res: `Zara's row is removed.`, cap: `DELETE removes rows. Forget the WHERE, and every student is deleted: always check it twice.` },
+    { sql: null, cap: `Create, Read, Update, Delete (CRUD): almost everything an app does with its data is one of these four.` }
+  ];
+  const crud = `<div class="tbl"><table><tr><th>Action</th><th>SQL</th><th>In an app</th></tr>
+    <tr><td>Create</td><td class="m">INSERT</td><td>Sign up, place an order</td></tr>
+    <tr><td>Read</td><td class="m">SELECT</td><td>Search, view your results</td></tr>
+    <tr><td>Update</td><td class="m">UPDATE</td><td>Change your address</td></tr>
+    <tr><td>Delete</td><td class="m">DELETE</td><td>Remove an item from the cart</td></tr></table></div>`;
+  return { n: 5, W, go(step, fwd) {
+    W.clear(); Tb.reset();
+    const s = steps[step];
+    Q.code.innerHTML = s.sql ? `<div class="code">${K(esc(s.sql))}</div><div class="res">${s.res}</div>` : crud;
+    Q.code.classList.toggle("tbl", !s.sql);
+    Tb.rows[1].set(2, step >= 2 ? "Karachi" : "Turbat");
+    // rows: 1004 is deleted from step 3; 1005 exists from step 1 and moves up after the delete
+    const zara = Tb.rows[3];
+    extra.classList.toggle("hide", step < 1);
+    zara.classList.toggle("hide", step >= 4 || (step === 3 && !fwd));
+    Tb.place(zara, 3, 0); Tb.place(extra, step >= 4 || (step === 3 && !fwd) ? 3 : 4, 0);
+    if (step === 0) Tb.rows.forEach((g, r) => (r === 0 || r === 2) ? (g.colorAll(GRN), Tb.place(g, r, 24)) : r < 4 && g.classList.add("dim"));
+    else [0, 2].forEach((r) => Tb.place(Tb.rows[r], r, 0));
+    if (step === 1) {
+      extra.colorAll(GRN);
+      if (fwd) { Tb.place(extra, 4, 260, true); W.later(() => Tb.place(extra, 4, 0), 60); }
+    }
+    if (step === 2) Tb.rows[1].color(2, GRN);
+    if (step === 3) {
+      zara.colorAll(RED);
+      if (fwd) {
+        W.later(() => { zara.style.transform = `translate3d(${Tb.width + 120}px,${Tb.rowY(3)}px,120px)`; }, 900);
+        W.later(() => { zara.classList.add("hide"); Tb.place(extra, 3, 0); }, 2200);
+      }
+    }
+    W.cam({ x: 260, y: 170, s: .9, rx: 42, rz: 6, px: 300, py: 90 });
+    return { cap: s.cap, ck: step === 3 ? "warn" : step === 4 ? "good" : "", tags: ["Data", "Software"] };
+  } };
+};
+
+// Databases around you.
+S.w7where = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -260, 1700, 560);
+  const P = [
+    { n: "NADRA", t: ["Citizens", "Families"], row: `CNIC · Name · Father · Address`, cap: `NADRA: every CNIC is a row in one of Pakistan's largest databases. The CNIC number is the primary key.` },
+    { n: "Bank / JazzCash", t: ["Accounts", "Transactions"], row: `Account · Balance · Date · Amount`, cap: `Your bank or wallet: the balance is not kept in the app. The app asks the database every time you look.` },
+    { n: "Daraz", t: ["Products", "Orders"], row: `Product · Price · Stock · Seller`, cap: `Daraz: searching is a SELECT, placing an order is an INSERT, cancelling it is an UPDATE.` },
+    { n: "University", t: ["Students", "Results"], row: `Student ID · Course · Marks · Grade`, cap: `Your university: your result page reads the Results table using your student ID.` },
+    { n: "inDrive / Careem", t: ["Drivers", "Rides"], row: `Ride · Driver · From · To · Fare`, cap: `Ride apps: every ride, driver, location and fare is a row, written and read in real time.` }
+  ];
+  P.forEach((p, i) => {
+    p.x = i * 290; const g = p.g = W.grp(p.x, 0, 0);
+    const c = ["#4B2E83", "#6E52B5", "#8E78CC", "#6E52B5", "#4B2E83"][i];
+    W.box({ w: 250, d: 150, h: 58, c, ct: shade(c, .78), front: `<div class="pedt">${p.n}</div>` }, g);
+    W.db(0, -5, p.t, { z: 58, w: 150, d: 100, fs: 18 }, g);
+    p.say = W.bb({ x: 0, y: 0, z: 200, cls: "hide", html: `<span class="say">${p.row}<i>One row in the ${p.t[0]} table</i></span>` }, g);
+  });
+  const card = el(root, "ov card hide", `<h4>Popular database software (DBMS)</h4>
+    <div class="lbl">Relational: tables and SQL</div>MySQL · PostgreSQL · Microsoft SQL Server · Oracle
+    <div class="lbl">NoSQL: flexible documents, no fixed table</div>MongoDB · Firebase
+    <div class="lbl">On your own laptop</div>Microsoft Access, and even a spreadsheet for small jobs`);
+  card.style.cssText = "left:64px;top:126px;width:560px;";
+  return { n: 7, W, go(step) {
+    P.forEach((p, i) => { p.g.classList.toggle("dim", step >= 1 && step <= 5 && step !== i + 1); W.show(p.say, step === i + 1); });
+    W.show(card, step === 6);
+    if (step === 0) { W.cam({ x: 580, y: 0, s: .78, rz: 6, py: 120 }); return { cap: `You use databases many times a day, without seeing them. Every app is the front of a database.`, tags: ["Data"] }; }
+    if (step === 6) { W.cam({ x: 700, y: 0, s: .8, rz: -6, px: 280, py: 120 }); return { cap: `Most of these use a relational DBMS with SQL. You learn the idea once, and it works in all of them.`, ck: "good", tags: ["Software"] }; }
+    W.cam({ x: P[step - 1].x, y: 0, s: 1.25, rz: 10, py: 150 });
+    return { cap: P[step - 1].cap, tags: ["Data"] };
+  } };
+};
+
+// Practice: a clinic that still uses paper files.
+S.w7p13 = (root) => {
+  const W = World(root, VP);
+  W.ground(-300, -240, 900, 520);
+  W.box({ x: 0, y: 20, w: 300, d: 140, h: 70, c: "#B98A5C" });
+  [0, 1, 2, 3, 4].forEach((k) => W.box({ x: -60 + (k % 2) * 16, y: 20, z: 70 + k * 18, w: 140, d: 100, h: 16, c: ["#E8D9B5", "#F4ECD8", "#E2CFA4", "#F4ECD8", "#E8D9B5"][k] }));
+  W.bb({ x: -60, y: 20, z: 190, html: `<span class="lab">Patient files</span>` });
+  W.person(80, -80, "#1B7F5A", "Receptionist");
+  W.bb({ x: 130, y: -40, z: 250, html: `<span class="say warn">"Is Ahmed's phone number still the same?"<i>Nobody knows which file is newest.</i></span>` });
+  W.cam({ x: 40, y: 0, s: 1.05, rz: 8, px: 300, py: 160 }, true);
+  el(root, "ov card", `<h4>A small clinic in Quetta keeps patient records on paper.</h4>
+    <div class="lbl">Your task</div><ol>
+    <li>Design a <b>Patients</b> table with 5 columns. Give each column a data type, and choose the primary key.</li>
+    <li>Fill in 3 sample rows.</li>
+    <li>Write SQL to: (a) show all patients from Quetta, (b) add a new patient, (c) change one patient's phone number, (d) delete one patient.</li>
+    <li>Which second table would the clinic need, and which column links it to Patients?</li></ol>`).style.cssText = "left:64px;top:126px;width:560px;";
+  el(root, "timebar", "Problem 13 · Time: 15 minutes. Pairs. Paper only.");
+  return { n: 1, W, nocap: true, go() { return {}; } };
+};
+
+// Solution: the Patients table, the four SQL sentences, then the Appointments table linked to it.
+S.w7s13 = (root) => {
+  const W = World(root, VP);
+  W.ground(-100, -150, 1620, 600);
+  const P = table(W, 0, 0, [{ n: "PatientID", w: 120, t: "Number", m: 1 }, { n: "Name", w: 150, t: "Text" }, { n: "Age", w: 70, t: "Number" }, { n: "City", w: 120, t: "Text" }, { n: "Phone", w: 170, t: "Text", m: 1 }],
+    [["101", "Ahmed", "45", "Quetta", "0300-1234567"], ["102", "Fatima", "32", "Pishin", "0333-7654321"], ["103", "Gul Khan", "60", "Quetta", "0345-1112223"]], { title: "Patients" });
+  const nw = P.add(["104", "Mehwish", "27", "Ziarat", "0312-9988776"]); nw.classList.add("hide");
+  const AX = 760;
+  const A = table(W, AX, 0, [{ n: "ApptID", w: 100, m: 1 }, { n: "PatientID", w: 120, m: 1 }, { n: "Date", w: 130 }, { n: "Doctor", w: 150 }],
+    [["9001", "101", "02-01-2027", "Dr. Naveed"], ["9002", "103", "02-01-2027", "Dr. Ayesha"], ["9003", "101", "09-01-2027", "Dr. Naveed"]], { title: "Appointments" });
+  const AG = [A.head, A.title, ...A.rows];
+  const links = [0, 1, 0].map((p, r) => W.strip(P.x0 + P.width + 4, P.rowY(p), AX - 4, A.rowY(r), { w: 8, cls: "lane" }));
+  const code = el(root, "ov card hide", ""); code.style.cssText = "left:64px;top:126px;width:500px;";
+  const S_ = [
+    { cap: `One good answer: five columns, each with a data type. The table replaces the pile of files.` },
+    { cap: `PatientID is the primary key. Two patients may share a name, or even a phone, but never an ID.` },
+    { sql: `SELECT * FROM Patients\nWHERE City = 'Quetta';`, cap: `(a) Read: all patients from Quetta. * means "every column".` },
+    { sql: `INSERT INTO Patients VALUES\n(104, 'Mehwish', 27, 'Ziarat',\n '0312-9988776');`, cap: `(b) Create: a new patient joins the table.` },
+    { sql: `UPDATE Patients\nSET Phone = '0300-7654321'\nWHERE PatientID = 101;`, cap: `(c) Update: Ahmed's new number, changed in one place. Without the WHERE, every patient gets his number.` },
+    { sql: `DELETE FROM Patients\nWHERE PatientID = 102;`, cap: `(d) Delete: Fatima's record is removed.` },
+    { cap: `Second table: Appointments. Its PatientID column is a foreign key that points back to Patients.` }
+  ];
+  return { n: 7, W, go(step, fwd) {
+    W.clear(); P.reset(); A.reset();
+    const s = S_[step];
+    W.show(code, !!s.sql); if (s.sql) code.innerHTML = `<div class="code">${K(esc(s.sql))}</div>`;
+    P.types.forEach((t) => W.show(t, step === 0));
+    W.show(P.title, step !== 0);
+    nw.classList.toggle("hide", step < 3);
+    P.rows[0].set(4, step >= 4 ? "0300-7654321" : "0300-1234567");
+    const fat = P.rows[1];
+    fat.classList.toggle("hide", step >= 6 || (step === 5 && !fwd));
+    if (step === 1) P.colColor(0, GRN);
+    if (step === 2) P.rows.forEach((g, r) => (r === 0 || r === 2) ? g.colorAll(GRN) : g.classList.add("dim"));
+    if (step === 3) { nw.colorAll(GRN); if (fwd) { P.place(nw, 3, 240, true); W.later(() => P.place(nw, 3, 0), 60); } }
+    if (step === 4) P.rows[0].color(4, GRN);
+    const closed = step >= 6 || (step === 5 && !fwd);
+    P.place(P.rows[2], closed ? 1 : 2, 0); P.place(nw, closed ? 2 : 3, 0);
+    if (step === 5) { fat.colorAll(RED); if (fwd) { W.later(() => fat.classList.add("hide"), 1500); W.later(() => { P.place(P.rows[2], 1, 0); P.place(nw, 2, 0); }, 1900); } }
+    AG.forEach((e) => e && e.classList.toggle("hide", step < 6));
+    links.forEach((l) => { l.classList.toggle("hide", step < 6); l.classList.toggle("on", step === 6); });
+    if (step === 6) { P.colColor(0, GRN); A.colColor(1, AMB); }
+    const wide = step === 6;
+    W.cam(wide ? { x: 680, y: 140, s: .82, rx: 42, rz: 4, py: 110 } : { x: 330, y: 140, s: s.sql ? .85 : .98, rx: 42, rz: 6, px: s.sql ? 290 : 0, py: 120 });
+    return { cap: s.cap, ck: step === 6 ? "good" : "", tags: ["Data"] };
+  } };
+};
+
+// Closing: four things you can now do, then a locked box for next week.
+S.w7close = (root) => {
+  const W = World(root, VP);
+  W.ground(-640, -280, 1700, 620);
+  const items = [
+    "Explain why a database beats paper registers and scattered files",
+    "Read a table: rows, columns, primary key and data types",
+    "Link two tables with a primary key and a foreign key",
+    "Read and write simple SQL: SELECT, INSERT, UPDATE, DELETE"
+  ];
+  const WOOD = "#B98A5C";
+  W.box({ x: 0, y: -50, z: 0, w: 720, d: 8, h: 444, c: "#E9DCC9" });
+  W.box({ x: -353, y: 0, w: 14, d: 108, h: 444, c: WOOD }); W.box({ x: 353, y: 0, w: 14, d: 108, h: 444, c: WOOD });
+  [0, 214, 430].forEach((z) => W.box({ x: 0, y: 0, z, w: 692, d: 108, h: 14, c: WOOD }));
+  const pos = items.map((t, i) => ({ x: (i % 2 ? 1 : -1) * 170, z: i < 2 ? 228 : 14 }));
+  const cols = ["#4B2E83", "#6E52B5", "#1B7F5A", "#C9761F"];
+  const blocks = items.map((t, i) => W.box({ x: pos[i].x, y: 6, z: pos[i].z, w: 320, d: 80, h: 196, c: cols[i], cls: "nt", front: `<div class="qcard"><b>${i + 1}</b><span>${t}</span></div>` }));
+  const lock = W.grp(560, -10, 0, "hide");
+  W.box({ w: 170, d: 130, h: 150, c: "#241C3B", front: `<div class="ftxt" style="font-size:26px">Cyber security</div>` }, lock);
+  W.box({ x: -45, z: 150, w: 14, d: 14, h: 60, c: "#8E88A6" }, lock); W.box({ x: 45, z: 150, w: 14, d: 14, h: 60, c: "#8E88A6" }, lock);
+  W.box({ z: 204, w: 104, d: 14, h: 14, c: "#8E88A6" }, lock);
+  W.bb({ z: 250, html: `<span class="lab big warn">Next week</span>` }, lock);
+  return { n: 5, W, go(step, fwd) {
+    W.clear();
+    blocks.forEach((b, i) => {
+      const p = pos[i];
+      W.show(b, i <= step);
+      if (i === step && fwd && step <= 3) { W.put(b, p.x, 6, p.z + 320); W.fly(b, [[p.x, 6, p.z]], 900, true, 250); }
+      else W.put(b, p.x, 6, p.z);
+    });
+    W.show(lock, step === 4);
+    if (step === 4) { W.cam({ x: 140, y: 0, s: .78, rz: 6, py: 150 }); return { cap: `Next week: cyber security. A database holds what matters most, so who protects it, and how?`, ck: "good" }; }
+    const p = pos[step];
+    W.cam({ x: p.x / 2, y: 0, s: .82, rz: 6, py: step < 2 ? 210 : 130 });
+    return { cap: `You can now: ${items[step].charAt(0).toLowerCase() + items[step].slice(1)}.` };
+  } };
+};
+
+window.AICT.run({
+  title: "Applications of ICT · Week 7",
+  foot: "Applications of ICT · Week 7 · Databases",
+  slides: [
+    { type: "cover", scene: "w7cover", k: "WEEK 7", t: "Databases: the kitchen behind every app", sub: "Where your orders, results and balances really live", badge: "Applications of ICT · BS Computer Science · Semester 1" },
+    { scene: "w7why", k: "WEEK 7 · DATABASES", t: "Why not just keep registers?" },
+    { scene: "w7table", k: "WEEK 7 · DATABASES", t: "Tables, rows, columns and the primary key" },
+    { scene: "w7link", k: "WEEK 7 · DATABASES", t: "Linking tables with keys" },
+    { scene: "w7sql", k: "WEEK 7 · DATABASES", t: "SQL: talking to a database" },
+    { scene: "w7where", k: "WEEK 7 · DATABASES", t: "Databases all around you" },
+    { type: "practice", scene: "w7p13", k: "PRACTICE", t: "Problem 13 · From paper files to a database" },
+    { type: "solution", scene: "w7s13", k: "SOLUTION", t: "Problem 13 · The Patients table" },
+    { scene: "w7close", k: "AFTER WEEK 7", t: "What you can now do" }
+  ]
+});
+})();
+</script>
+</body>
+</html>
